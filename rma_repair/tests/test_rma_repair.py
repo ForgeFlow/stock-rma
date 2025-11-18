@@ -262,6 +262,7 @@ class TestRmaRepair(common.SingleTransactionCase):
         )
         self.assertEqual(repair_transfer_move.location_id, self.stock_rma_location)
         self.assertEqual(repair_transfer_move.product_qty, 15.0)
+        self.assertEqual(repair_transfer_move.reference_ids.rma_id, rma.rma_id)
         self.assertEqual(repair_transfer_move.product_id, rma.product_id)
         rma.repair_ids.action_repair_start()
         self.assertEqual(rma.repair_count, 1)
