@@ -2,9 +2,10 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
 
 from odoo import fields
-from odoo.tests import common
+from odoo.tests import common, tagged
 
 
+@tagged("post_install", "-at_install")
 class TestRmaRepair(common.SingleTransactionCase):
     @classmethod
     def setUpClass(cls):
@@ -36,6 +37,42 @@ class TestRmaRepair(common.SingleTransactionCase):
                 "location_id": cls.wh.view_location_id.id,
             }
         )
+        cls.repair_picking_type = cls.env["stock.picking.type"].create(
+            {
+                "name": "RMA Repairs",
+                "code": "repair_operation",
+                "sequence_code": "RMA-RO",
+                "warehouse_id": cls.wh.id,
+                "default_product_location_src_id": cls.repair_loc.id,
+                "default_product_location_dest_id": cls.wh.lot_stock_id.id,
+                "default_location_src_id": cls.wh.lot_stock_id.id,
+            }
+        )
+        cls.env["stock.rule"].create(
+            {
+                "name": "customer => rma loc",
+                "action": "pull",
+                "picking_type_id": cls.env["stock.picking.type"]
+                .create(
+                    {
+                        "name": "Customer In",
+                        "code": "incoming",
+                        "sequence_code": "RMA CUS IN",
+                        "warehouse_id": cls.wh.id,
+                        "default_location_src_id": cls.env.ref(
+                            "stock.stock_location_customers"
+                        ).id,
+                        "default_location_dest_id": cls.stock_rma_location.id,
+                    }
+                )
+                .id,
+                "location_src_id": cls.env.ref("stock.stock_location_customers").id,
+                "location_dest_id": cls.stock_rma_location.id,
+                "procure_method": "make_to_stock",
+                "route_id": cls.rma_route_cust.id,
+                "warehouse_id": cls.wh.id,
+            }
+        )
         cls.repair_route = cls.env["stock.route"].create(
             {
                 "name": "Transfer RMA to Repair",
@@ -50,6 +87,7 @@ class TestRmaRepair(common.SingleTransactionCase):
                 "route_id": cls.repair_route.id,
                 "location_src_id": cls.stock_rma_location.id,
                 "location_dest_id": cls.repair_loc.id,
+                "location_dest_from_rule": True,
                 "action": "pull",
                 "picking_type_id": cls.wh.int_type_id.id,
                 "procure_method": "make_to_stock",
@@ -70,7 +108,7 @@ class TestRmaRepair(common.SingleTransactionCase):
                 "repair_type": "received",
                 "in_route_id": cls.rma_route_cust.id,
                 "out_route_id": cls.rma_route_cust.id,
-                "repair_location_id": cls.repair_loc.id,
+                "repair_picking_type_id": cls.repair_picking_type.id,
                 "repair_route_id": cls.repair_route.id,
             }
         )
@@ -83,7 +121,7 @@ class TestRmaRepair(common.SingleTransactionCase):
                 "repair_type": "ordered",
                 "in_route_id": cls.rma_route_cust.id,
                 "out_route_id": cls.rma_route_cust.id,
-                "repair_location_id": cls.repair_loc.id,
+                "repair_picking_type_id": cls.repair_picking_type.id,
                 "repair_route_id": cls.repair_route.id,
             }
         )
@@ -97,7 +135,7 @@ class TestRmaRepair(common.SingleTransactionCase):
                 "delivery_policy": "repair",
                 "in_route_id": cls.rma_route_cust.id,
                 "out_route_id": cls.rma_route_cust.id,
-                "repair_location_id": cls.repair_loc.id,
+                "repair_picking_type_id": cls.repair_picking_type.id,
                 "repair_route_id": cls.repair_route.id,
             }
         )
@@ -191,6 +229,15 @@ class TestRmaRepair(common.SingleTransactionCase):
         cls.material.product_tmpl_id.standard_price = 10
         cls.stock_location = cls.env.ref("stock.stock_location_stock")
 
+    def _get_stock(self, product, location):
+        return sum(
+            self.env["stock.quant"]
+            .search(
+                [("product_id", "=", product.id), ("location_id", "=", location.id)]
+            )
+            .mapped("quantity")
+        )
+
     def test_01_add_from_invoice_customer(self):
         """Test wizard to create RMA from a customer invoice."""
         add_inv = self.rma_add_invoice_wiz.with_context(
@@ -264,6 +311,11 @@ class TestRmaRepair(common.SingleTransactionCase):
         self.assertEqual(repair_transfer_move.product_qty, 15.0)
         self.assertEqual(repair_transfer_move.reference_ids.rma_id, rma.rma_id)
         self.assertEqual(repair_transfer_move.product_id, rma.product_id)
+        repair = rma.repair_ids
+        self.assertEqual(repair.picking_type_id, self.repair_picking_type)
+        self.assertEqual(repair.product_location_src_id, self.repair_loc)
+        self.assertEqual(repair.location_id, self.wh.lot_stock_id)
+        self.assertEqual(repair.product_uom, rma.uom_id)
         rma.repair_ids.action_repair_start()
         self.assertEqual(rma.repair_count, 1)
         self.assertEqual(rma.qty_to_repair, 0.0)
@@ -319,6 +371,13 @@ class TestRmaRepair(common.SingleTransactionCase):
         )
         self.assertEqual(repair_transfer_move.location_id, self.stock_rma_location)
         self.assertEqual(repair_transfer_move.product_id, rma.product_id)
+        repair_transfer_move.picking_id.action_assign()
+        repair_transfer_move.write({"quantity": 1, "picked": True})
+        repair_transfer_move.picking_id._action_done()
+        self.assertEqual(repair_transfer_move.state, "done")
+        self.assertEqual(repair_transfer_move.location_dest_id, self.repair_loc)
+        self.assertEqual(self._get_stock(rma.product_id, self.repair_loc), 1)
+        stock_before = self._get_stock(rma.product_id, self.wh.lot_stock_id)
         repair = rma.repair_ids
         repair.action_validate()
         repair.action_repair_start()
@@ -328,3 +387,33 @@ class TestRmaRepair(common.SingleTransactionCase):
         self.assertEqual(rma.qty_repaired, 1.0)
         self.assertEqual(rma.delivery_policy, "repair")
         self.assertEqual(rma.qty_delivered, 0.0)
+        self.assertEqual(self._get_stock(rma.product_id, self.repair_loc), 0)
+        self.assertEqual(
+            self._get_stock(rma.product_id, self.wh.lot_stock_id), stock_before + 1
+        )
+
+    def test_06_repair_line_without_address(self):
+        """The transfer is created for a line without group nor delivery address."""
+        rma = self.rma_line_obj.create(
+            {
+                "partner_id": self.customer1.id,
+                "product_id": self.product_2.id,
+                "product_qty": 2,
+                "uom_id": self.product_2.uom_id.id,
+                "operation_id": self.operation_2.id,
+                "repair_type": "ordered",
+                "in_route_id": self.rma_route_cust.id,
+                "out_route_id": self.rma_route_cust.id,
+                "in_warehouse_id": self.wh.id,
+                "out_warehouse_id": self.wh.id,
+                "location_id": self.stock_rma_location.id,
+            }
+        )
+        self.assertFalse(rma.rma_id)
+        self.assertFalse(rma.delivery_address_id)
+        rma.action_rma_to_approve()
+        rma.action_rma_approve()
+        self.rma_make_repair_wiz.with_context(
+            customer=True, active_ids=rma.ids, active_model="rma.order.line"
+        ).new().make_repair_order()
+        self.assertEqual(rma.move_ids.partner_id, self.customer1)
