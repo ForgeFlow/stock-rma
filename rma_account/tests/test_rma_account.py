@@ -3,9 +3,10 @@
 
 from odoo import fields
 from odoo.fields import Date
-from odoo.tests import Form, common
+from odoo.tests import Form, common, tagged
 
 
+@tagged("post_install", "-at_install")
 class TestRmaAccount(common.SingleTransactionCase):
     @classmethod
     def setUpClass(cls):
@@ -302,3 +303,11 @@ class TestRmaAccount(common.SingleTransactionCase):
         self.assertEqual(rma_1.product_id.id, bill_product.id)
         self.assertEqual(bill.rma_count, 1)
         self.assertEqual(bill.used_in_rma_count, 0)
+
+    def test_08_search_invoice_line(self):
+        """Only invoice lines are proposed when searching by invoice number."""
+        self.inv_customer.action_post()
+        lines = self.invl_obj.with_context(rma=True).search(
+            [("display_name", "ilike", self.inv_customer.name)]
+        )
+        self.assertEqual(lines, self.inv_customer.invoice_line_ids)
