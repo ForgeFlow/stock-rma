@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-
     <menuitem
         id="rma.menu_rma_root"
         name="RMA"
@@ -50,5 +49,4 @@
         groups="rma.group_rma_supplier_user,rma_readonly.group_rma_readonly"
         action="rma.action_rma_supplier_lines"
     />
-
 </odoo>
