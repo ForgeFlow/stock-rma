@@ -5,7 +5,7 @@
     "category": "RMA",
     "summary": "RMA readonly access",
     "author": "ForgeFlow",
-    "website": "https://github.com/ForgeFlow/stock-rma",
+    "website": "https://github.com/ForgeFlow",
     "depends": ["rma"],
     "data": [
         "security/rma.xml",
