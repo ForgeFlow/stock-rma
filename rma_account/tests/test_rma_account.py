@@ -156,11 +156,9 @@ class TestRmaAccount(common.SingleTransactionCase):
     def test_01_add_from_invoice_customer(self):
         """Test wizard to create RMA from a customer invoice."""
         add_inv = self.rma_add_invoice_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": self.rma_group_customer.id,
-                "active_model": "rma.order",
-            }
+            customer=True,
+            active_ids=self.rma_group_customer.id,
+            active_model="rma.order",
         ).create({"line_ids": [(6, 0, self.inv_customer.invoice_line_ids.ids)]})
         add_inv.add_lines()
 
@@ -179,11 +177,9 @@ class TestRmaAccount(common.SingleTransactionCase):
     def test_02_add_from_invoice_supplier(self):
         """Test wizard to create RMA from a vendor bill."""
         add_inv = self.rma_add_invoice_wiz.with_context(
-            **{
-                "supplier": True,
-                "active_ids": self.rma_group_supplier.id,
-                "active_model": "rma.order",
-            }
+            supplier=True,
+            active_ids=self.rma_group_supplier.id,
+            active_model="rma.order",
         ).create({"line_ids": [(6, 0, self.inv_supplier.line_ids.ids)]})
         add_inv.add_lines()
         self.assertEqual(len(self.rma_group_supplier.rma_line_ids), 2)
@@ -218,11 +214,7 @@ class TestRmaAccount(common.SingleTransactionCase):
         self.assertEqual(rma.qty_to_refund, 2.0)
         self.assertEqual(rma.qty_refunded, 0.0)
         make_refund = self.rma_refund_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": rma.ids,
-                "active_model": "rma.order.line",
-            }
+            customer=True, active_ids=rma.ids, active_model="rma.order.line"
         ).create({"description": "Test refund"})
         make_refund.invoice_refund()
         rma.refund_line_ids.move_id.action_post()
@@ -250,11 +242,9 @@ class TestRmaAccount(common.SingleTransactionCase):
     def test_06_default_journal(self):
         self.operation_1.write({"refund_journal_id": self.journal_sale.id})
         add_inv = self.rma_add_invoice_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": self.rma_group_customer_2.id,
-                "active_model": "rma.order",
-            }
+            customer=True,
+            active_ids=self.rma_group_customer_2.id,
+            active_model="rma.order",
         ).create({"line_ids": [(6, 0, self.inv_customer.invoice_line_ids.ids)]})
         add_inv.add_lines()
         rma = self.rma_group_customer_2.rma_line_ids.filtered(
@@ -263,11 +253,7 @@ class TestRmaAccount(common.SingleTransactionCase):
         rma.action_rma_to_approve()
         rma.action_rma_approve()
         make_refund = self.rma_refund_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": rma.ids,
-                "active_model": "rma.order.line",
-            }
+            customer=True, active_ids=rma.ids, active_model="rma.order.line"
         ).create({"description": "Test refund"})
         make_refund.invoice_refund()
         rma.refund_line_ids.move_id.action_post()
@@ -279,11 +265,9 @@ class TestRmaAccount(common.SingleTransactionCase):
     def test_07_add_lines_from_rma(self):
         """Test adding line from rma to supplier refund"""
         add_inv = self.rma_add_invoice_wiz.with_context(
-            **{
-                "supplier": True,
-                "active_ids": self.rma_group_supplier.id,
-                "active_model": "rma.order",
-            }
+            supplier=True,
+            active_ids=self.rma_group_supplier.id,
+            active_model="rma.order",
         ).create({"line_ids": [(6, 0, self.inv_supplier.line_ids.ids)]})
         add_inv.add_lines()
         rma_1 = self.rma_group_supplier.rma_line_ids.filtered(
