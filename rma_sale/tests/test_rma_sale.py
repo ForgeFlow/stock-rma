@@ -157,3 +157,54 @@ class TestRmaSale(common.TransactionCase):
         rma._onchange_sale_line_id()
         self.assertEqual(rma.product_id, self.product_1)
         self.assertEqual(rma.product_qty, 20.0)
+
+    def test_05_refund_price_other_uom(self):
+        """The prices are given in the unit of the RMA line."""
+        dozen = self.env.ref("uom.product_uom_dozen")
+        so = self.so.copy()
+        so.order_line.filtered(lambda r: r.product_id == self.product_2).unlink()
+        so.order_line.write(
+            {"product_uom_id": dozen.id, "product_uom_qty": 2, "price_unit": 1080}
+        )
+        so.action_confirm()
+        move = so.picking_ids.move_ids
+        move.write({"quantity": move.product_uom_qty, "picked": True})
+        so.picking_ids._action_done()
+        self.so = so
+        self._add_sale_order_lines()
+        rma = self.rma_group.rma_line_ids
+        self.assertEqual(rma.uom_id, self.product_1.uom_id)
+        self.assertEqual(rma.product_qty, 24)
+        self.assertEqual(rma.price_unit, 90)
+        refund = self.env["rma.refund"]
+        self.assertEqual(refund._get_refund_price_unit(rma), 90)
+        rma.uom_id = dozen
+        self.assertEqual(refund._get_refund_price_unit(rma), 1080)
+        invoice = so._create_invoices()
+        rma.account_move_line_id = invoice.invoice_line_ids
+        self.assertEqual(refund._get_refund_price_unit(rma), 1080)
+        rma.uom_id = self.product_1.uom_id
+        self.assertEqual(refund._get_refund_price_unit(rma), 90)
+        rma.write({"uom_id": dozen.id, "account_move_line_id": False})
+        rma.sale_line_id = False
+        self.assertEqual(refund._get_refund_price_unit(rma), 1200)
+
+    def test_06_sold_qty_other_uom(self):
+        """The sold quantity is given in the unit of the RMA line."""
+        self._add_sale_order_lines()
+        rma = self.rma_group.rma_line_ids.filtered(
+            lambda r: r.product_id == self.product_2
+        )
+        rma.write({"operation_id": self.operation_2.id, "product_qty": 24})
+        so = self.so.copy({"order_line": False})
+        self.sol_obj.create(
+            {
+                "order_id": so.id,
+                "product_id": self.product_2.id,
+                "product_uom_id": self.env.ref("uom.product_uom_dozen").id,
+                "product_uom_qty": 2,
+                "rma_line_id": rma.id,
+            }
+        )
+        so.action_confirm()
+        self.assertEqual(rma._get_rma_sold_qty(), 24)

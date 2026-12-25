@@ -122,6 +122,11 @@ class RmaAddSale(models.TransientModel):
                 or operation.in_warehouse_id.lot_rma_id
                 or warehouse.lot_rma_id
             )
+        uom = self.env["uom.uom"].browse(uom_id) if uom_id else product.uom_id
+        if line.product_id == product:
+            price_unit = line.product_uom_id._compute_price(line.price_unit, uom)
+        else:
+            price_unit = product.uom_id._compute_price(product.lst_price, uom)
         data = {
             "partner_id": self.partner_id.id,
             "description": self.rma_id.description,
@@ -129,19 +134,12 @@ class RmaAddSale(models.TransientModel):
             "product_id": product.id,
             "lot_id": lot and lot.id or False,
             "origin": line.order_id.name,
-            "uom_id": uom_id or product.uom_id.id,
+            "uom_id": uom.id,
             "operation_id": operation.id,
             "product_qty": quantity,
             "delivery_address_id": self.sale_id.partner_shipping_id.id,
             "invoice_address_id": self.sale_id.partner_invoice_id.id,
-            "price_unit": line.product_id == product
-            and line.currency_id._convert(
-                line.price_unit,
-                line.currency_id,
-                line.company_id,
-                line.order_id.date_order,
-            )
-            or product.lst_price,
+            "price_unit": price_unit,
             "rma_id": self.rma_id.id,
             "in_route_id": operation.in_route_id.id or route.id,
             "out_route_id": operation.out_route_id.id or route.id,
