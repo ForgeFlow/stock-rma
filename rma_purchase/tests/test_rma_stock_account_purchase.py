@@ -70,11 +70,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
         make_refund = (
             self.env["rma.refund"]
             .with_context(
-                **{
-                    "customer": True,
-                    "active_ids": rma_line.ids,
-                    "active_model": "rma.order.line",
-                }
+                customer=True, active_ids=rma_line.ids, active_model="rma.order.line"
             )
             .create({"description": "Test refund"})
         )
