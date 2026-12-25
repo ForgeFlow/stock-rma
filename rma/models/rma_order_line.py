@@ -120,7 +120,6 @@ class RmaOrderLine(models.Model):
 
     def _get_rma_move_qty(self, states, direction="in"):
         for rec in self:
-            product_obj = self.env["uom.uom"]
             qty = 0.0
             if direction == "in":
                 moves = rec._get_in_moves()
@@ -136,11 +135,12 @@ class RmaOrderLine(models.Model):
                 ):
                     continue
                 if move.state == "done":
-                    qty += product_obj._compute_quantity(move.quantity, rec.uom_id)
+                    move_qty = move.quantity
                 else:
-                    qty += product_obj._compute_quantity(
-                        move.product_uom_qty, rec.uom_id
-                    )
+                    move_qty = move.product_uom_qty
+                qty += move.uom_id._compute_quantity(
+                    move_qty, rec.uom_id, rounding_method="HALF-UP"
+                )
             return qty
 
     @api.depends(
@@ -339,6 +339,7 @@ class RmaOrderLine(models.Model):
         compute="_compute_uom_id",
         precompute=True,
         store=True,
+        readonly=False,
     )
     price_unit = fields.Monetary(
         string="Unit cost",
@@ -648,7 +649,8 @@ class RmaOrderLine(models.Model):
 
     def _check_lot_assigned(self):
         for rec in self:
-            if rec.product_id.tracking == "serial" and rec.product_qty != 1:
+            qty = rec.uom_id._compute_quantity(rec.product_qty, rec.product_id.uom_id)
+            if rec.product_id.tracking == "serial" and qty != 1:
                 raise ValidationError(
                     self.env._(
                         "Product %s has serial tracking "
@@ -734,7 +736,6 @@ class RmaOrderLine(models.Model):
         result = {}
         if not self.product_id:
             return result
-        self.uom_id = self.product_id.uom_id.id
         if not self.type:
             self.type = self._get_default_type()
         self.price_unit = self._get_price_unit()
