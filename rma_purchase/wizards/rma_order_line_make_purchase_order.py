@@ -16,7 +16,6 @@ class RmaLineMakePurchaseOrder(models.TransientModel):
     )
     picking_type_id = fields.Many2one(
         comodel_name="stock.picking.type",
-        string="Picking Type",
         default=lambda self: self._default_picking_type(),
     )
     item_ids = fields.One2many(
@@ -101,7 +100,7 @@ class RmaLineMakePurchaseOrder(models.TransientModel):
             "product_id": product.id,
             "price_unit": item.line_id.price_unit,
             "date_planned": fields.Datetime.now(),
-            "product_uom_id": item.product_uom_id.id or product.uom_id.id,
+            "uom_id": item.product_uom_id.id or product.uom_id.id,
             "product_qty": item.product_qty,
             "rma_line_id": item.line_id.id,
         }
@@ -144,14 +143,14 @@ class RmaLineMakePurchaseOrderItem(models.TransientModel):
     rma_id = fields.Many2one(
         comodel_name="rma.order", related="line_id.rma_id", string="RMA Order"
     )
-    product_id = fields.Many2one(comodel_name="product.product", string="Product")
+    product_id = fields.Many2one(comodel_name="product.product")
     name = fields.Char(string="Description")
     product_qty = fields.Float(
         string="Quantity to purchase",
         digits="Product Unit of Measure",
     )
     product_uom_id = fields.Many2one(comodel_name="uom.uom", string="UoM")
-    free_of_charge = fields.Boolean(string="Free of Charge")
+    free_of_charge = fields.Boolean()
     rma_line_id = fields.Many2one(
-        comodel_name="rma.order", string="RMA", ondelete="set null"
+        comodel_name="rma.order.line", string="RMA", ondelete="set null"
     )

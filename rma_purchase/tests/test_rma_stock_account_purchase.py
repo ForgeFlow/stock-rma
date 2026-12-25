@@ -41,7 +41,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
                 "order_id": po.id,
                 "product_id": self.product_fifo_1.id,
                 "product_qty": 20.0,
-                "product_uom_id": self.product_fifo_1.uom_id.id,
+                "uom_id": self.product_fifo_1.uom_id.id,
                 "price_unit": 100.0,
                 "date_planned": Datetime.now(),
             }
@@ -63,7 +63,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
         # The price is not the standard price, is the value of the incoming move
         # of the PO
         self.assertEqual(
-            picking.move_line_ids.move_id.value, po.picking_ids.move_ids.value
+            picking.move_line_ids.move_id.value, -po.picking_ids.move_ids.value
         )
         # Now forcing a refund to check the stock journals
         rma_line.refund_policy = "ordered"
@@ -100,7 +100,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
                 "order_id": po.id,
                 "product_id": self.product_fifo_1.id,
                 "product_qty": 20.0,
-                "product_uom_id": self.product_fifo_1.uom_id.id,
+                "uom_id": self.product_fifo_1.uom_id.id,
                 "price_unit": 100.0,
                 "date_planned": Datetime.now(),
             }
@@ -157,7 +157,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
                 "order_id": po.id,
                 "product_id": self.product_fifo_1.id,
                 "product_qty": 10.0,
-                "product_uom_id": self.product_fifo_1.uom_id.id,
+                "uom_id": self.product_fifo_1.uom_id.id,
                 "price_unit": 100.0,
                 "date_planned": Datetime.now(),
             }
@@ -224,7 +224,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
                 "order_id": po.id,
                 "product_id": self.product_fifo_1.id,
                 "product_qty": 10.0,
-                "product_uom_id": self.product_fifo_1.uom_id.id,
+                "uom_id": self.product_fifo_1.uom_id.id,
                 "price_unit": 100.0,
                 "date_planned": Datetime.now(),
             }
@@ -280,3 +280,71 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
         refund.invoice_line_ids.name = False
         refund.action_post()
         self.assertEqual(refund.state, "posted")
+
+    def _create_received_po(self, dropship=False):
+        po = self.po_model.create(
+            {
+                "partner_id": self.partner_id.id,
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product_fifo_1.id,
+                            "product_qty": 10,
+                            "price_unit": 100,
+                        },
+                    )
+                ],
+            }
+        )
+        po.button_confirm()
+        if dropship:
+            po.picking_ids.move_ids.location_dest_id = self.env.ref(
+                "stock.stock_location_customers"
+            )
+        self._do_picking(po.picking_ids)
+        return po
+
+    def _create_rma_from_po(self, po, product):
+        return self.rma_line.new(
+            {
+                "type": "supplier",
+                "partner_id": po.partner_id.id,
+                "purchase_order_line_id": po.order_line.id,
+                "product_id": product.id,
+            }
+        )
+
+    def test_10_cost_after_vendor_return(self):
+        """
+        Test the cost is the one of the receipts even if everything was returned
+        """
+        po = self._create_received_po()
+        self.product_fifo_1.standard_price = 1234
+        rma_line = self._create_rma_from_po(po, self.product_fifo_1)
+        self.assertEqual(rma_line._get_price_unit(), 100)
+        return_picking = po.picking_ids._create_return()
+        return_picking.action_return_all()
+        self._do_picking(return_picking)
+        self.assertEqual(len(po.order_line.move_ids), 2)
+        self.assertEqual(rma_line._get_price_unit(), 100)
+
+    def test_11_cost_other_product(self):
+        """
+        Test the cost of the receipt is not used when the RMA is for another product
+        """
+        po = self._create_received_po()
+        self.product_fifo_2.standard_price = 50
+        rma_line = self._create_rma_from_po(po, self.product_fifo_2)
+        self.assertEqual(rma_line._get_price_unit(), 50)
+
+    def test_12_cost_dropshipped(self):
+        """
+        Test the cost of a dropshipped purchase is the one of the purchase
+        """
+        self.product_fifo_1.standard_price = 1234
+        po = self._create_received_po(dropship=True)
+        self.assertTrue(po.order_line.move_ids.is_dropship)
+        rma_line = self._create_rma_from_po(po, self.product_fifo_1)
+        self.assertEqual(rma_line._get_price_unit(), 100)

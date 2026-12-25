@@ -7,7 +7,6 @@ from odoo.fields import Domain
 
 class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
-    _rec_names_search = ["name", "order_id.name"]
 
     rma_line_id = fields.Many2one(
         comodel_name="rma.order.line",

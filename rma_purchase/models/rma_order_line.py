@@ -149,7 +149,7 @@ class RmaOrderLine(models.Model):
         data = {
             "product_id": line.product_id.id,
             "origin": line.order_id.name,
-            "uom_id": line.product_uom_id.id,
+            "uom_id": line.uom_id.id,
             "operation_id": operation.id,
             "product_qty": line.product_qty,
             "price_unit": line.currency_id._convert(
@@ -159,8 +159,8 @@ class RmaOrderLine(models.Model):
                 fields.Date.today(),
                 round=False,
             ),
-            "in_route_id": operation.in_route_id.id or route,
-            "out_route_id": operation.out_route_id.id or route,
+            "in_route_id": operation.in_route_id.id or route.id,
+            "out_route_id": operation.out_route_id.id or route.id,
             "receipt_policy": operation.receipt_policy,
             "currency_id": line.currency_id.id,
             "location_id": (
@@ -199,7 +199,7 @@ class RmaOrderLine(models.Model):
 
     def _remove_other_data_origin(self, exception):
         res = super()._remove_other_data_origin(exception)
-        if not exception == "purchase_order_line_id":
+        if exception != "purchase_order_line_id":
             self.purchase_order_line_id = False
         return res
 
@@ -224,7 +224,7 @@ class RmaOrderLine(models.Model):
         for line in self.purchase_order_line_ids.filtered(
             lambda p: p.state not in ("draft", "sent", "cancel")
         ):
-            qty += self.uom_id._compute_quantity(line.product_qty, line.product_uom_id)
+            qty += line.uom_id._compute_quantity(line.product_qty, self.uom_id)
         return qty
 
     def _get_price_unit(self):
@@ -233,7 +233,13 @@ class RmaOrderLine(models.Model):
         purchase_lines = (
             self.purchase_order_line_id or self.account_move_line_id.purchase_line_id
         )
-        moves = purchase_lines.move_ids.filtered(lambda x: x.state == "done")
-        if moves:
-            price_unit = moves.sudo()._get_price_unit()
+        moves = purchase_lines.move_ids.filtered(
+            lambda x: x.state == "done" and x.product_id == self.product_id
+        )
+        receipts = moves.filtered("is_in")
+        dropships = moves.filtered(lambda x: x._is_dropshipped())
+        if receipts:
+            price_unit = receipts.sudo()._get_price_unit()
+        elif dropships:
+            price_unit = dropships.sudo()._get_price_unit_dropshipped()
         return price_unit

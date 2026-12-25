@@ -34,7 +34,7 @@
                     type="object"
                     name="action_view_purchase_order"
                     class="oe_stat_button"
-                    icon="fa-shopping-cart"
+                    icon="shopping_cart"
                     groups="purchase.group_purchase_user"
                     invisible="purchase_count == 0"
                 >

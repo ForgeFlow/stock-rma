@@ -43,7 +43,7 @@ class TestRmaPurchase(common.TransactionCase):
                 "order_id": self.po.id,
                 "product_id": self.product_1.id,
                 "product_qty": 20.0,
-                "product_uom_id": self.product_1.uom_id.id,
+                "uom_id": self.product_1.uom_id.id,
                 "price_unit": 100.0,
                 "date_planned": Datetime.now(),
             }
@@ -54,7 +54,7 @@ class TestRmaPurchase(common.TransactionCase):
                 "order_id": self.po.id,
                 "product_id": self.product_2.id,
                 "product_qty": 18.0,
-                "product_uom_id": self.product_2.uom_id.id,
+                "uom_id": self.product_2.uom_id.id,
                 "price_unit": 150.0,
                 "date_planned": Datetime.now(),
             }
@@ -67,6 +67,17 @@ class TestRmaPurchase(common.TransactionCase):
                 "type": "supplier",
             }
         )
+
+    def _add_purchase_line(self):
+        self.rma_add_purchase_wiz.with_context(
+            supplier=True, active_ids=self.rma_group.id, active_model="rma.order"
+        ).create(
+            {
+                "purchase_id": self.po.id,
+                "purchase_line_ids": [(6, 0, self.pol_1.ids)],
+            }
+        ).add_lines()
+        return self.rma_group.rma_line_ids
 
     def test_01_add_from_purchase_order(self):
         """Test wizard to create supplier RMA from Purchase Orders."""
@@ -98,3 +109,45 @@ class TestRmaPurchase(common.TransactionCase):
         rma._onchange_purchase_order_line_id()
         self.assertEqual(rma.product_id, self.product_1)
         self.assertEqual(rma.product_qty, 20.0)
+
+    def test_03_purchased_qty_other_uom(self):
+        """The purchased quantity is given in the unit of the RMA line."""
+        rma = self._add_purchase_line()
+        rma.purchase_policy = "ordered"
+        self.assertEqual(rma.qty_to_purchase, 20)
+        self.po.copy({"order_line": False}).write(
+            {
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product_1.id,
+                            "product_qty": 1,
+                            "uom_id": self.env.ref("uom.product_uom_dozen").id,
+                            "rma_line_id": rma.id,
+                        },
+                    )
+                ]
+            }
+        )
+        rma.manual_purchase_line_ids.order_id.button_confirm()
+        rma.invalidate_recordset()
+        self.assertEqual(rma.qty_purchased, 12)
+        self.assertEqual(rma.qty_to_purchase, 8)
+
+    def test_04_create_purchase_order(self):
+        """Generate a Purchase Order from a supplier RMA."""
+        rma = self._add_purchase_line()
+        rma.purchase_policy = "ordered"
+        wizard = (
+            self.env["rma.order.line.make.purchase.order"]
+            .with_context(active_ids=rma.ids, active_model="rma.order.line")
+            .create({})
+        )
+        self.assertEqual(wizard.item_ids.rma_line_id, rma)
+        wizard.create_purchase_order()
+        order_line = rma.manual_purchase_line_ids
+        self.assertEqual(order_line.order_id.partner_id, rma.partner_id)
+        self.assertEqual(order_line.product_qty, 20)
+        self.assertEqual(order_line.uom_id, rma.uom_id)
