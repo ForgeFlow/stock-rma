@@ -174,7 +174,7 @@ class RmaOrderLine(models.Model):
 
     def _remove_other_data_origin(self, exception):
         res = super()._remove_other_data_origin(exception)
-        if not exception == "sale_line_id":
+        if exception != "sale_line_id":
             self.sale_line_id = False
         return res
 
@@ -244,7 +244,7 @@ class RmaOrderLine(models.Model):
         moves = self._get_sale_delivery_moves(product).sudo()
         qty = sum(move._get_valued_qty() for move in moves)
         value = sum(
-            move._get_value() if move._is_dropshipped() else move.value
+            move._get_value() if move._is_dropshipped() else abs(move.value)
             for move in moves
         )
         return value / qty if qty else 0.0

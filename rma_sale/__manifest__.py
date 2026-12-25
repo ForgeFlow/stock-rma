@@ -3,7 +3,7 @@
 
 {
     "name": "RMA Sale",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "license": "LGPL-3",
     "category": "RMA",
     "summary": "Links RMA with Sales Orders",
@@ -11,7 +11,7 @@
     "website": "https://github.com/ForgeFlow",
     "depends": ["rma_account", "sale_stock"],
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/rma_operation.xml",
         "wizards/rma_make_sale_order_view.xml",
         "wizards/rma_add_sale.xml",

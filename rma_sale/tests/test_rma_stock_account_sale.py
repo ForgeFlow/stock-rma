@@ -65,7 +65,7 @@ class TestRmaStockAccountSale(TestRmaStockAccount):
         picking = self._receive_rma(rma_line)
         # The price is not the standard price, is the value of the outgoing move
         # of the SO
-        self.assertEqual(picking.move_ids.value, self.so1.picking_ids.move_ids.value)
+        self.assertEqual(picking.move_ids.value, -self.so1.picking_ids.move_ids.value)
 
     def test_02_return_and_refund_ref_so(self):
         """
@@ -101,7 +101,7 @@ class TestRmaStockAccountSale(TestRmaStockAccount):
         self.assertAlmostEqual(sum(cogs_lines.mapped("balance")), 0.0)
         self.assertAlmostEqual(
             sum(cogs_lines.filtered(lambda line: line.balance > 0).mapped("balance")),
-            self.so1.picking_ids.move_ids.value,
+            -self.so1.picking_ids.move_ids.value,
         )
 
     def test_03_return_and_refund_ref_inv(self):
@@ -138,7 +138,7 @@ class TestRmaStockAccountSale(TestRmaStockAccount):
         self.assertAlmostEqual(sum(cogs_lines.mapped("balance")), 0.0)
         self.assertAlmostEqual(
             sum(cogs_lines.filtered(lambda line: line.balance > 0).mapped("balance")),
-            self.so1.picking_ids.move_ids.value,
+            -self.so1.picking_ids.move_ids.value,
         )
 
     def _create_rma_from_so1(self, product):
@@ -180,7 +180,7 @@ class TestRmaStockAccountSale(TestRmaStockAccount):
         move.location_id = self.env.ref("stock.stock_location_suppliers")
         move.write({"quantity": 20, "picked": True})
         move._action_done()
-        self.assertTrue(move._is_dropshipped())
+        self.assertTrue(move.is_dropship)
         rma_line = self._create_rma_from_so1(self.product_fifo_1)
         rma_line.sale_line_id = order.order_line
         self.assertEqual(rma_line._get_price_unit(), 1234)
