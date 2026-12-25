@@ -103,7 +103,7 @@ class RmaLineMakePurchaseOrder(models.TransientModel):
             "product_id": product.id,
             "price_unit": item.line_id.price_unit,
             "date_planned": datetime.today().strftime(DF),
-            "product_uom": product.uom_po_id.id,
+            "product_uom": item.product_uom_id.id or product.uom_id.id,
             "product_qty": item.product_qty,
             "rma_line_id": item.line_id.id,
         }

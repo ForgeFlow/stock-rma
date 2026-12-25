@@ -117,10 +117,7 @@ class RmaOrderLine(models.Model):
         self.ensure_one()
         qty = 0.0
         for repair in self.repair_ids.filtered(lambda p: p.state == "done"):
-            repair_qty = self.uom_id._compute_quantity(
-                repair.product_qty, repair.product_uom
-            )
-            qty += repair_qty
+            qty += repair.product_uom._compute_quantity(repair.product_qty, self.uom_id)
         return qty
 
     def _get_rma_under_repair_qty(self):
@@ -129,10 +126,7 @@ class RmaOrderLine(models.Model):
         for repair in self.repair_ids.filtered(
             lambda p: p.state not in ("cancel", "done")
         ):
-            repair_qty = self.uom_id._compute_quantity(
-                repair.product_qty, repair.product_uom
-            )
-            qty += repair_qty
+            qty += repair.product_uom._compute_quantity(repair.product_qty, self.uom_id)
         return qty
 
     @api.onchange("operation_id")

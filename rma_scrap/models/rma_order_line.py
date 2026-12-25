@@ -34,22 +34,24 @@ class RmaOrderLine(models.Model):
         "scrap_ids.is_rma_scrap",
     )
     def _compute_qty_in_scrap(self):
-        product_obj = self.env["uom.uom"]
         for rec in self:
             qty = 0.0
             for move in self.scrap_ids.filtered(lambda m: m.state in ["draft"]):
-                qty += product_obj._compute_quantity(move.scrap_qty, rec.uom_id)
+                qty += move.product_uom_id._compute_quantity(
+                    move.scrap_qty, rec.uom_id, rounding_method="HALF-UP"
+                )
             rec.qty_in_scrap = qty
 
     @api.depends("scrap_ids", "scrap_ids.state", "scrap_ids.is_rma_scrap")
     def _compute_qty_scrap(self):
-        product_obj = self.env["uom.uom"]
         for rec in self:
             qty = 0.0
             for move in rec.move_ids.filtered(
                 lambda m: m.state in ["done"] and m.is_rma_scrap
             ):
-                qty += product_obj._compute_quantity(move.quantity, rec.uom_id)
+                qty += move.product_uom._compute_quantity(
+                    move.quantity, rec.uom_id, rounding_method="HALF-UP"
+                )
             rec.qty_scrap = qty
 
     def _compute_scrap_count(self):

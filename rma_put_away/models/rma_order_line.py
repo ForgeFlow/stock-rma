@@ -24,25 +24,27 @@ class RmaOrderLine(models.Model):
 
     @api.depends("move_ids", "move_ids.state", "move_ids.is_rma_put_away")
     def _compute_qty_in_put_away(self):
-        product_obj = self.env["uom.uom"]
         for rec in self:
             qty = 0.0
             for move in rec.move_ids.filtered(
                 lambda m: m.state in ["draft", "confirmed", "assigned"]
                 and m.is_rma_put_away
             ):
-                qty += product_obj._compute_quantity(move.product_uom_qty, rec.uom_id)
+                qty += move.product_uom._compute_quantity(
+                    move.product_uom_qty, rec.uom_id, rounding_method="HALF-UP"
+                )
             rec.qty_in_put_away = qty
 
     @api.depends("move_ids", "move_ids.state", "move_ids.is_rma_put_away")
     def _compute_qty_put_away(self):
-        product_obj = self.env["uom.uom"]
         for rec in self:
             qty = 0.0
             for move in rec.move_ids.filtered(
                 lambda m: m.state in ["done"] and m.is_rma_put_away
             ):
-                qty += product_obj._compute_quantity(move.product_uom_qty, rec.uom_id)
+                qty += move.product_uom._compute_quantity(
+                    move.product_uom_qty, rec.uom_id, rounding_method="HALF-UP"
+                )
             rec.qty_put_away = qty
 
     def _compute_put_away_count(self):

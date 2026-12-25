@@ -282,3 +282,38 @@ class TestRmaScrap(common.SingleTransactionCase):
         action = wizard.action_create_scrap()
         scrap = self.env["stock.scrap"].browse([action["res_id"]])
         self.assertEqual(scrap.scrap_qty, 1)
+
+    def test_04_rma_scrap_other_uom(self):
+        self.env["stock.quant"]._update_available_quantity(
+            self.product_1, self.stock_rma_location, 24
+        )
+        rma = self.rma_line_obj.create(
+            {
+                "partner_id": self.customer1.id,
+                "type": "customer",
+                "product_id": self.product_1.id,
+                "product_qty": 2,
+                "operation_id": self.operation_2.id,
+                "uom_id": self.env.ref("uom.product_uom_dozen").id,
+                "in_route_id": self.operation_2.in_route_id.id,
+                "out_route_id": self.operation_2.out_route_id.id,
+                "in_warehouse_id": self.operation_2.in_warehouse_id.id,
+                "out_warehouse_id": self.operation_2.out_warehouse_id.id,
+                "location_id": self.stock_rma_location.id,
+            }
+        )
+        rma._onchange_operation_id()
+        rma.action_rma_to_approve()
+        wizard = self.rma_make_scrap_wiz.with_context(
+            active_ids=rma.ids, active_model="rma.order.line"
+        ).create({})
+        action = wizard.action_create_scrap()
+        scrap = self.env["stock.scrap"].browse(action["res_id"])
+        self.assertEqual(rma.qty_in_scrap, 2)
+        scrap.action_validate()
+        self.assertEqual(scrap.move_ids.product_qty, 24)
+        self.assertEqual(rma.qty_scrap, 2)
+        self.assertEqual(rma.qty_to_scrap, 0)
+        rma.uom_id = self.product_1.uom_id
+        rma._compute_qty_scrap()
+        self.assertEqual(rma.qty_scrap, 24)

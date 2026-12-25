@@ -123,9 +123,11 @@ class RmaLineMakeRepairItem(models.TransientModel):
         return {
             "product_id": rma_line.product_id.id,
             "partner_id": rma_line.partner_id.id,
-            "product_qty": self.product_qty,
+            "product_qty": rma_line.uom_id._compute_quantity(
+                self.product_qty, rma_line.product_id.uom_id
+            ),
             "rma_line_id": rma_line.id,
-            "product_uom": rma_line.product_id.uom_po_id.id,
+            "product_uom": rma_line.product_id.uom_id.id,
             "company_id": rma_line.company_id.id,
             "location_id": self.location_id.id,
             "lot_id": rma_line.lot_id.id,
@@ -180,7 +182,7 @@ class RmaLineMakeRepairItem(models.TransientModel):
             "date_planned": time.strftime(DT_FORMAT),
             "product_id": self.product_id,
             "product_qty": self.product_qty,
-            "product_uom": self.product_id.product_tmpl_id.uom_id.id,
+            "product_uom": self.line_id.uom_id.id,
             "location_id": dest_location,
             "partner_id": self.partner_id.id,
             "route_ids": route,
@@ -195,7 +197,7 @@ class RmaLineMakeRepairItem(models.TransientModel):
         procurement = self.env["procurement.group"].Procurement(
             self.product_id,
             self.product_qty,
-            self.product_id.product_tmpl_id.uom_id,
+            self.line_id.uom_id,
             dest_location,
             values.get("origin"),
             values.get("origin"),

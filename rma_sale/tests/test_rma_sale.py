@@ -154,3 +154,16 @@ class TestRmaSale(common.SingleTransactionCase):
         rma._onchange_sale_line_id()
         self.assertEqual(rma.product_id, self.product_1)
         self.assertEqual(rma.product_qty, 20.0)
+
+    def test_05_create_sale_other_uom(self):
+        """The sales order is created in the unit of the RMA line."""
+        dozen = self.env.ref("uom.product_uom_dozen")
+        rma = self.rma_group.rma_line_ids.filtered(
+            lambda r: r.product_id == self.product_1
+        )
+        rma.write({"uom_id": dozen.id, "product_qty": 2, "sale_policy": "ordered"})
+        self.rma_make_sale_wiz.with_context(
+            customer=True, active_ids=rma.ids, active_model="rma.order.line"
+        ).create({"partner_id": rma.partner_id.id}).make_sale_order()
+        self.assertEqual(rma.sale_line_ids.product_uom, dozen)
+        self.assertEqual(rma.sale_line_ids.product_uom_qty, 2)

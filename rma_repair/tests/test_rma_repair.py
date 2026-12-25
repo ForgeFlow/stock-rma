@@ -327,3 +327,34 @@ class TestRmaRepair(common.SingleTransactionCase):
         self.assertEqual(rma.qty_repaired, 1.0)
         self.assertEqual(rma.delivery_policy, "repair")
         self.assertEqual(rma.qty_delivered, 0.0)
+
+    def test_05_repair_other_uom(self):
+        rma = self.rma_line_obj.create(
+            {
+                "partner_id": self.customer1.id,
+                "type": "customer",
+                "product_id": self.product_2.id,
+                "product_qty": 2,
+                "operation_id": self.operation_2.id,
+                "uom_id": self.env.ref("uom.product_uom_dozen").id,
+                "in_route_id": self.operation_2.in_route_id.id,
+                "out_route_id": self.operation_2.out_route_id.id,
+                "in_warehouse_id": self.operation_2.in_warehouse_id.id,
+                "out_warehouse_id": self.operation_2.out_warehouse_id.id,
+                "location_id": self.stock_rma_location.id,
+            }
+        )
+        rma._onchange_operation_id()
+        rma.action_rma_to_approve()
+        self.rma_make_repair_wiz.with_context(
+            active_ids=rma.ids, active_model="rma.order.line"
+        ).create({}).make_repair_order()
+        transfer = rma.move_ids.filtered("is_rma_repair_transfer")
+        self.assertEqual(transfer.product_qty, 24)
+        repair = rma.repair_ids
+        self.assertEqual(repair.product_uom, self.product_2.uom_id)
+        self.assertEqual(repair.product_qty, 24)
+        self.assertEqual(rma.qty_under_repair, 2)
+        repair.action_repair_start()
+        repair.action_repair_end()
+        self.assertEqual(rma.qty_repaired, 2)
