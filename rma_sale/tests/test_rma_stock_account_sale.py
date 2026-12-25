@@ -88,11 +88,7 @@ class TestRmaStockAccountSale(TestRmaStockAccount):
         rma_line.action_rma_to_approve()
         self._receive_rma(rma_line)
         make_refund = self.rma_refund_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": rma_line.ids,
-                "active_model": "rma.order.line",
-            }
+            customer=True, active_ids=rma_line.ids, active_model="rma.order.line"
         ).create({"description": "Test refund"})
         make_refund.item_ids.qty_to_refund = 20
         make_refund.invoice_refund()
@@ -129,11 +125,7 @@ class TestRmaStockAccountSale(TestRmaStockAccount):
         rma_line.action_rma_to_approve()
         self._receive_rma(rma_line)
         make_refund = self.rma_refund_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": rma_line.ids,
-                "active_model": "rma.order.line",
-            }
+            customer=True, active_ids=rma_line.ids, active_model="rma.order.line"
         ).create({"description": "Test refund"})
         make_refund.item_ids.qty_to_refund = 20
         make_refund.invoice_refund()
