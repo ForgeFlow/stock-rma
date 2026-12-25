@@ -155,7 +155,7 @@ class RmaMakePicking(models.TransientModel):
             "product_id": item.product_id,
             "product_qty": qty,
             "partner_id": delivery_address_id.id,
-            "product_uom": line.product_id.product_tmpl_id.uom_id.id,
+            "product_uom": line.uom_id.id,
             "location_id": location,
             "rma_line_id": line.id,
             "route_ids": route,
@@ -179,7 +179,8 @@ class RmaMakePicking(models.TransientModel):
             qty = item.qty_to_deliver
         values = self._get_procurement_data(item, group, qty, picking_type)
         product = item.line_id.product_id
-        if float_compare(qty, 0, precision_rounding=product.uom_id.rounding) != 1:
+        uom = item.line_id.uom_id
+        if float_compare(qty, 0, precision_rounding=uom.rounding) != 1:
             raise ValidationError(
                 self.env._(
                     "No quantity to transfer on %(arg1)s shipment of product %(arg2)s.",
@@ -193,7 +194,7 @@ class RmaMakePicking(models.TransientModel):
             procurement = group.Procurement(
                 item.line_id.product_id,
                 qty,
-                item.line_id.product_id.product_tmpl_id.uom_id,
+                uom,
                 values.get("location_id"),
                 values.get("name"),
                 values.get("origin"),
@@ -325,6 +326,7 @@ class RmaMakePicking(models.TransientModel):
                 move_line_data.update(
                     {
                         "quantity": qty if picking_type == "incoming" else 0,
+                        "product_uom_id": move.rma_line_id.uom_id.id,
                     }
                 )
             if not move.move_line_ids:
