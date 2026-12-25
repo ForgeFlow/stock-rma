@@ -102,3 +102,36 @@ class TestRmaPurchase(common.TransactionCase):
         rma._onchange_purchase_order_line_id()
         self.assertEqual(rma.product_id, self.product_1)
         self.assertEqual(rma.product_qty, 20.0)
+
+    def test_03_purchase_other_uom(self):
+        """The purchase order is created in the unit of the RMA line."""
+        dozen = self.env.ref("uom.product_uom_dozen")
+        self.pol_1.write({"product_uom": dozen.id, "product_qty": 2})
+        self.rma_add_purchase_wiz.with_context(
+            supplier=True, active_ids=self.rma_group.id, active_model="rma.order"
+        ).create(
+            {
+                "purchase_id": self.po.id,
+                "purchase_line_ids": [(6, 0, self.pol_1.ids)],
+            }
+        ).add_lines()
+        rma = self.rma_group.rma_line_ids
+        self.assertEqual(rma.uom_id, dozen)
+        wizard = self.env["rma.order.line.make.purchase.order"]
+        item = self.env["rma.order.line.make.purchase.order.item"].new(
+            {
+                "line_id": rma.id,
+                "product_id": rma.product_id.id,
+                "product_qty": 2,
+                "product_uom_id": rma.uom_id.id,
+            }
+        )
+        po = self.po.copy({"order_line": False})
+        vals = wizard._prepare_purchase_order_line(po, item)
+        order_line = self.pol_obj.create(vals)
+        self.assertEqual(order_line.product_uom, dozen)
+        self.assertEqual(order_line.product_qty, 2)
+        order_line.write({"product_uom": self.product_1.uom_id, "product_qty": 12})
+        order_line.order_id.button_confirm()
+        rma.invalidate_recordset(["purchase_order_line_ids"])
+        self.assertEqual(rma._get_rma_purchased_qty(), 1)

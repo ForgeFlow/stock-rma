@@ -80,7 +80,7 @@ class RmaMakeScrap(models.TransientModel):
                 "origin": line.name,
                 "product_id": item.line_id.product_id.id,
                 "scrap_qty": scrap_qty,
-                "product_uom_id": item.line_id.product_id.product_tmpl_id.uom_id.id,
+                "product_uom_id": item.line_id.uom_id.id,
                 "location_id": item.location_id.id,
                 "scrap_location_id": item.scrap_location_id.id,
                 "rma_line_id": line.id,

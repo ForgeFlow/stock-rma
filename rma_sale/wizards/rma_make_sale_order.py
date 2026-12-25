@@ -113,7 +113,7 @@ class RmaMakeSaleOrder(models.TransientModel):
             "name": item.name,
             "order_id": so.id,
             "product_id": product.id,
-            "product_uom": product.uom_po_id.id,
+            "product_uom": item.product_uom_id.id or product.uom_id.id,
             "product_uom_qty": item.product_qty,
             "rma_line_id": item.line_id.id,
         }

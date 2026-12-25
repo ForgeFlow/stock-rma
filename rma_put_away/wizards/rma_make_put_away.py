@@ -91,7 +91,7 @@ class RmaMakePutAway(models.TransientModel):
             "product_id": item.product_id.id,
             "product_qty": item.product_qty,
             "qty_to_put_away": item.product_qty,
-            "product_uom": line.product_id.product_tmpl_id.uom_id.id,
+            "product_uom": line.uom_id.id,
             "location_dest_id": item.location_id.id,
             "rma_line_id": line.id,
             "route_ids": route,
@@ -110,7 +110,7 @@ class RmaMakePutAway(models.TransientModel):
         procurement = self.env["procurement.group"].Procurement(
             item.line_id.product_id,
             item.product_qty,
-            item.line_id.product_id.product_tmpl_id.uom_id,
+            item.line_id.uom_id,
             item.location_id,
             values.get("origin"),
             values.get("origin"),

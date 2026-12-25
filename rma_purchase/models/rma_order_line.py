@@ -226,7 +226,7 @@ class RmaOrderLine(models.Model):
         for line in self.purchase_order_line_ids.filtered(
             lambda p: p.state not in ("draft", "sent", "cancel")
         ):
-            qty += self.uom_id._compute_quantity(line.product_qty, line.product_uom)
+            qty += line.product_uom._compute_quantity(line.product_qty, self.uom_id)
         return qty
 
     def _get_price_unit(self):

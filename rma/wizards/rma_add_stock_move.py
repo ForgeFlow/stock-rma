@@ -125,12 +125,15 @@ class RmaAddStockMove(models.TransientModel):
                 or out_warehouse.lot_rma_id
             )
         product_qty = sm.product_uom_qty
+        uom = sm.product_uom
+        if sm.product_id.tracking in ("serial", "lot"):
+            uom = sm.product_id.uom_id
         if sm.product_id.tracking == "serial":
             product_qty = 1
         elif sm.product_id.tracking == "lot":
             product_qty = sum(
                 sm.move_line_ids.filtered(lambda x: x.lot_id.id == lot.id).mapped(
-                    "quantity"
+                    "quantity_product_uom"
                 )
             )
         data = {
@@ -140,7 +143,7 @@ class RmaAddStockMove(models.TransientModel):
             "product_id": sm.product_id.id,
             "lot_id": lot and lot.id or False,
             "origin": sm.picking_id.name or sm.name,
-            "uom_id": sm.product_uom.id,
+            "uom_id": uom.id,
             "operation_id": operation.id,
             "product_qty": product_qty,
             "delivery_address_id": sm.picking_id.partner_id.id,

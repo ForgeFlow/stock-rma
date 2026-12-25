@@ -238,3 +238,37 @@ class TestRmaPutAway(common.SingleTransactionCase):
         move.picked = True
         move.move_line_ids.lot_id = self.lot
         self.assertTrue(picking.button_validate())
+
+    def test_03_rma_put_away_other_uom(self):
+        rma = self.rma_line_obj.create(
+            {
+                "partner_id": self.customer1.id,
+                "type": "customer",
+                "product_id": self.product_1.id,
+                "product_qty": 2,
+                "operation_id": self.operation_2.id,
+                "uom_id": self.env.ref("uom.product_uom_dozen").id,
+                "in_route_id": self.operation_2.in_route_id.id,
+                "out_route_id": self.operation_2.out_route_id.id,
+                "in_warehouse_id": self.operation_2.in_warehouse_id.id,
+                "out_warehouse_id": self.operation_2.out_warehouse_id.id,
+                "location_id": self.stock_rma_location.id,
+            }
+        )
+        rma._onchange_operation_id()
+        rma.action_rma_to_approve()
+        wizard = self.rma_make_put_away_wiz.with_context(
+            active_ids=rma.ids, active_model="rma.order.line"
+        ).create({})
+        action = wizard.action_create_put_away()
+        picking = self.env["stock.picking"].browse(action["res_id"])
+        move = picking.move_ids
+        self.assertEqual(move.product_qty, 24)
+        self.assertEqual(rma.qty_in_put_away, 2)
+        move.write({"quantity": move.product_uom_qty, "picked": True})
+        picking._action_done()
+        self.assertEqual(rma.qty_put_away, 2)
+        self.assertEqual(rma.qty_to_put_away, 0)
+        rma.uom_id = self.product_1.uom_id
+        rma._compute_qty_put_away()
+        self.assertEqual(rma.qty_put_away, 24)
