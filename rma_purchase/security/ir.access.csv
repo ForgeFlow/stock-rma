@@ -1,0 +1,9 @@
+id,name,model_id,group_id/id,operation,domain
+access_purchase_order_supplier_user,access_purchase_order,purchase.order,rma.group_rma_supplier_user,r,
+access_purchase_order_line_supplier_user,access_purchase_order_line,purchase.order.line,rma.group_rma_supplier_user,r,
+access_rma_order_line_make_purchase_order_customer_user_item,rma.order.line.make.purchase.order.customer.user,rma.order.line.make.purchase.order,rma.group_rma_customer_user,crud,
+access_rma_order_line_make_purchase_order_supplier_user_item,rma.order.line.make.purchase.order.supplier.user,rma.order.line.make.purchase.order,rma.group_rma_supplier_user,crud,
+access_rma_order_line_make_purchase_order_item_customer_user_item,rma.order.line.make.purchase.order.item.customer.user,rma.order.line.make.purchase.order.item,rma.group_rma_customer_user,crud,
+access_rma_order_line_make_purchase_order_item_supplier_user_item,rma.order.line.make.purchase.order.item.supplier.user,rma.order.line.make.purchase.order.item,rma.group_rma_supplier_user,crud,
+access_rma_add_purchase_customer_user_item,rma.add.purchase.customer.user,rma_add_purchase,rma.group_rma_customer_user,crud,
+access_rma_add_purchase_supplier_user_item,rma.add.purchase.supplier.user,rma_add_purchase,rma.group_rma_supplier_user,crud,

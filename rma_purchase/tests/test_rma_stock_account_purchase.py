@@ -41,7 +41,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
                 "order_id": po.id,
                 "product_id": self.product_fifo_1.id,
                 "product_qty": 20.0,
-                "product_uom_id": self.product_fifo_1.uom_id.id,
+                "uom_id": self.product_fifo_1.uom_id.id,
                 "price_unit": 100.0,
                 "date_planned": Datetime.now(),
             }
@@ -63,7 +63,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
         # The price is not the standard price, is the value of the incoming move
         # of the PO
         self.assertEqual(
-            picking.move_line_ids.move_id.value, po.picking_ids.move_ids.value
+            picking.move_line_ids.move_id.value, -po.picking_ids.move_ids.value
         )
         # Now forcing a refund to check the stock journals
         rma_line.refund_policy = "ordered"
@@ -100,7 +100,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
                 "order_id": po.id,
                 "product_id": self.product_fifo_1.id,
                 "product_qty": 20.0,
-                "product_uom_id": self.product_fifo_1.uom_id.id,
+                "uom_id": self.product_fifo_1.uom_id.id,
                 "price_unit": 100.0,
                 "date_planned": Datetime.now(),
             }
@@ -157,7 +157,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
                 "order_id": po.id,
                 "product_id": self.product_fifo_1.id,
                 "product_qty": 10.0,
-                "product_uom_id": self.product_fifo_1.uom_id.id,
+                "uom_id": self.product_fifo_1.uom_id.id,
                 "price_unit": 100.0,
                 "date_planned": Datetime.now(),
             }
@@ -224,7 +224,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
                 "order_id": po.id,
                 "product_id": self.product_fifo_1.id,
                 "product_qty": 10.0,
-                "product_uom_id": self.product_fifo_1.uom_id.id,
+                "uom_id": self.product_fifo_1.uom_id.id,
                 "price_unit": 100.0,
                 "date_planned": Datetime.now(),
             }
@@ -324,15 +324,8 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
         self.product_fifo_1.standard_price = 1234
         rma_line = self._create_rma_from_po(po, self.product_fifo_1)
         self.assertEqual(rma_line._get_price_unit(), 100)
-        return_wizard = (
-            self.env["stock.return.picking"]
-            .with_context(active_id=po.picking_ids.id, active_model="stock.picking")
-            .create({})
-        )
-        return_wizard.product_return_moves.quantity = 10
-        return_picking = self.env["stock.picking"].browse(
-            return_wizard.action_create_returns()["res_id"]
-        )
+        return_picking = po.picking_ids._create_return()
+        return_picking.action_return_all()
         self._do_picking(return_picking)
         self.assertEqual(len(po.order_line.move_ids), 2)
         self.assertEqual(rma_line._get_price_unit(), 100)
@@ -352,7 +345,7 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
         """
         self.product_fifo_1.standard_price = 1234
         po = self._create_received_po(dropship=True)
-        self.assertTrue(po.order_line.move_ids._is_dropshipped())
+        self.assertTrue(po.order_line.move_ids.is_dropship)
         rma_line = self._create_rma_from_po(po, self.product_fifo_1)
         self.assertEqual(rma_line._get_price_unit(), 100)
 

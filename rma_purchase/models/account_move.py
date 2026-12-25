@@ -12,16 +12,3 @@ class AccountMove(models.Model):
         if line.purchase_order_line_id:
             data["purchase_line_id"] = line.purchase_order_line_id.id
         return data
-
-    def _stock_account_prepare_anglo_saxon_in_lines_vals(self):
-        lines_vals = super()._stock_account_prepare_anglo_saxon_in_lines_vals()
-        rma_line_ids_by_key = {}
-        for line in self.invoice_line_ids.filtered("rma_line_id"):
-            key = (line.move_id.id, line.product_id.id, (line.name or "")[:64])
-            rma_line_ids_by_key.setdefault(key, set()).add(line.rma_line_id.id)
-        for vals in lines_vals:
-            key = (vals["move_id"], vals["product_id"], vals["name"])
-            rma_line_ids = rma_line_ids_by_key.get(key, set())
-            if len(rma_line_ids) == 1:
-                vals["rma_line_id"] = next(iter(rma_line_ids))
-        return lines_vals

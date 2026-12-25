@@ -7,7 +7,7 @@ from odoo import models
 class StockMove(models.Model):
     _inherit = "stock.move"
 
-    def _get_value_from_returns(self, quantity, at_date=None):
+    def _get_value_from_returns(self, quantity):
         rma_line = self.rma_line_id
         if (
             self.is_in
@@ -24,4 +24,4 @@ class StockMove(models.Model):
                         purchase=rma_line.sudo().origin or rma_line.name,
                     ),
                 }
-        return super()._get_value_from_returns(quantity, at_date=at_date)
+        return super()._get_value_from_returns(quantity)

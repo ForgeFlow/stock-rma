@@ -28,9 +28,7 @@ class RmaAddPurchase(models.TransientModel):
     rma_id = fields.Many2one(
         comodel_name="rma.order", string="RMA Order", readonly=True
     )
-    partner_id = fields.Many2one(
-        comodel_name="res.partner", string="Partner", readonly=True
-    )
+    partner_id = fields.Many2one(comodel_name="res.partner", readonly=True)
     purchase_id = fields.Many2one(comodel_name="purchase.order", string="Order")
     purchase_line_ids = fields.Many2many(
         comodel_name="purchase.order.line",
@@ -82,7 +80,7 @@ class RmaAddPurchase(models.TransientModel):
             "purchase_order_line_id": line.id,
             "product_id": line.product_id.id,
             "origin": line.order_id.name,
-            "uom_id": line.product_uom_id.id,
+            "uom_id": line.uom_id.id,
             "operation_id": operation.id,
             "product_qty": line.product_qty,
             "price_unit": line.currency_id._convert(
@@ -93,8 +91,8 @@ class RmaAddPurchase(models.TransientModel):
                 round=False,
             ),
             "rma_id": self.rma_id.id,
-            "in_route_id": operation.in_route_id.id or route,
-            "out_route_id": operation.out_route_id.id or route,
+            "in_route_id": operation.in_route_id.id or route.id,
+            "out_route_id": operation.out_route_id.id or route.id,
             "receipt_policy": operation.receipt_policy,
             "location_id": (
                 operation.location_id.id

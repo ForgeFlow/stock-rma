@@ -149,7 +149,7 @@ class RmaOrderLine(models.Model):
         data = {
             "product_id": line.product_id.id,
             "origin": line.order_id.name,
-            "uom_id": line.product_uom_id.id,
+            "uom_id": line.uom_id.id,
             "operation_id": operation.id,
             "product_qty": line.product_qty,
             "price_unit": line.currency_id._convert(
@@ -159,8 +159,8 @@ class RmaOrderLine(models.Model):
                 fields.Date.today(),
                 round=False,
             ),
-            "in_route_id": operation.in_route_id.id or route,
-            "out_route_id": operation.out_route_id.id or route,
+            "in_route_id": operation.in_route_id.id or route.id,
+            "out_route_id": operation.out_route_id.id or route.id,
             "receipt_policy": operation.receipt_policy,
             "currency_id": line.currency_id.id,
             "location_id": (
@@ -199,7 +199,7 @@ class RmaOrderLine(models.Model):
 
     def _remove_other_data_origin(self, exception):
         res = super()._remove_other_data_origin(exception)
-        if not exception == "purchase_order_line_id":
+        if exception != "purchase_order_line_id":
             self.purchase_order_line_id = False
         return res
 
@@ -224,7 +224,7 @@ class RmaOrderLine(models.Model):
         for line in self.purchase_order_line_ids.filtered(
             lambda p: p.state not in ("draft", "sent", "cancel")
         ):
-            qty += self.uom_id._compute_quantity(line.product_qty, line.product_uom_id)
+            qty += line.uom_id._compute_quantity(line.product_qty, self.uom_id)
         return qty
 
     def _get_purchase_price_unit(self, product):
@@ -250,7 +250,7 @@ class RmaOrderLine(models.Model):
             # The receipts of a kit are the ones of its components
             value -= sum(abs(move.value) for move in moves.filtered("is_out"))
             qty = sum(
-                line.product_uom_id._compute_quantity(line.qty_received, product.uom_id)
+                line.uom_id._compute_quantity(line.qty_received, product.uom_id)
                 for line in purchase_lines
             )
         else:

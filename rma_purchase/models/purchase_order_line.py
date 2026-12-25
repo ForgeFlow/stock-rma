@@ -7,7 +7,6 @@ from odoo.fields import Domain
 
 class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
-    _rec_names_search = ["name", "order_id.name"]
 
     rma_line_id = fields.Many2one(
         comodel_name="rma.order.line",
@@ -18,6 +17,12 @@ class PurchaseOrderLine(models.Model):
     def _search_display_name(self, operator, value):
         domain = super()._search_display_name(operator, value)
         if self.env.context.get("rma"):
+            # The name of the line does not include the product since 20.0
+            product_domain = [("product_id.display_name", operator, value)]
+            if operator in Domain.NEGATIVE_OPERATORS:
+                domain = Domain.AND([domain, product_domain])
+            else:
+                domain = Domain.OR([domain, product_domain])
             domain = Domain.AND([domain, [("display_type", "=", False)]])
         return domain
 
