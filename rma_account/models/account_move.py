@@ -2,7 +2,6 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html)
 
 from odoo import api, fields, models
-from odoo.tools.float_utils import float_compare
 
 
 class AccountMove(models.Model):
@@ -23,7 +22,7 @@ class AccountMove(models.Model):
     def _prepare_invoice_line_from_rma_line(self, rma_line):
         sequence = max(self.line_ids.mapped("sequence")) + 1 if self.line_ids else 10
         qty = rma_line.qty_to_refund
-        if float_compare(qty, 0.0, precision_rounding=rma_line.uom_id.rounding) <= 0:
+        if rma_line.uom_id.compare(qty, 0.0) <= 0:
             qty = 0.0
         data = {
             "move_id": self.id,
@@ -114,13 +113,8 @@ class AccountMove(models.Model):
         moves = self.with_context(rma_keep_receipt_cost=True)
         return super(AccountMove, moves)._post(soft=soft).with_env(self.env)
 
-    def _stock_account_prepare_realtime_out_lines_vals(self):
-        lines_vals = super()._stock_account_prepare_realtime_out_lines_vals()
-        origin_lines = self.env["account.move.line"].browse(
-            [vals["cogs_origin_id"] for vals in lines_vals]
-        )
-        rma_line_by_origin = {line.id: line.rma_line_id.id for line in origin_lines}
-        for vals in lines_vals:
-            if rma_line_by_origin[vals["cogs_origin_id"]]:
-                vals["rma_line_id"] = rma_line_by_origin[vals["cogs_origin_id"]]
-        return lines_vals
+    def _get_cogs_common_vals(self, line):
+        vals = super()._get_cogs_common_vals(line)
+        if line.rma_line_id:
+            vals["rma_line_id"] = line.rma_line_id.id
+        return vals

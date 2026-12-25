@@ -111,7 +111,7 @@ class TestRmaStockAccount(TestRma):
         )
         rma_lines = rma_customer_id.rma_line_ids
         original_values = {
-            line.product_id: line.reference_move_id.value for line in rma_lines
+            line.product_id: abs(line.reference_move_id.value) for line in rma_lines
         }
         self.product_fifo_1.standard_price = 99
         self.product_fifo_2.standard_price = 99
@@ -235,7 +235,10 @@ class TestRmaStockAccount(TestRma):
                 self.product_fifo_1.standard_price = 15
                 move = self._receive_rma(rma).move_ids
                 self.assertEqual(move.value, 45.0)
-                self.product_fifo_1.standard_price = 99
+                # Without the revaluation Odoo does on a manual cost update
+                self.product_fifo_1.with_context(
+                    disable_auto_revaluation=True
+                ).standard_price = 99
                 self._refund_rma_line(rma, 1)
                 self.assertEqual(move.value, 45.0)
         move.quantity = 5
@@ -273,3 +276,20 @@ class TestRmaStockAccount(TestRma):
         rma.product_id = self.product_fifo_2
         rma.action_rma_to_approve()
         self.assertEqual(self._receive_rma(rma).move_ids.value, 150.0)
+
+    def test_09_refund_after_replacement(self):
+        """
+        Test the refund reverses the cost of the returned products even when their
+        replacement is already delivered
+        """
+        rma = self._create_customer_rma_line()
+        rma.delivery_policy = "received"
+        rma.action_rma_to_approve()
+        self._receive_rma(rma)
+        self.product_fifo_1.standard_price = 99
+        self._create_inventory(self.product_fifo_1, 20.0, self.stock_rma_location)
+        self._deliver_rma(rma)
+        self.assertEqual(rma.qty_delivered, 3)
+        refund = self._refund_rma_line(rma, 3)
+        cogs_lines = refund.line_ids.filtered(lambda line: line.display_type == "cogs")
+        self.assertEqual(sum(cogs_lines.filtered("debit").mapped("debit")), 30.0)

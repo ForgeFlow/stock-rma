@@ -7,7 +7,7 @@ from odoo.tests import Form, common, tagged
 
 
 @tagged("post_install", "-at_install")
-class TestRmaAccount(common.SingleTransactionCase):
+class TestRmaAccount(common.TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -153,15 +153,18 @@ class TestRmaAccount(common.SingleTransactionCase):
         cls.inv_customer = cls.invoices[0]
         cls.inv_supplier = cls.invoices[1]
 
-    def test_01_add_from_invoice_customer(self):
-        """Test wizard to create RMA from a customer invoice."""
-        add_inv = self.rma_add_invoice_wiz.with_context(
+    def _add_customer_invoice_lines(self):
+        self.rma_add_invoice_wiz.with_context(
             customer=True,
             active_ids=self.rma_group_customer.id,
             active_model="rma.order",
-        ).create({"line_ids": [(6, 0, self.inv_customer.invoice_line_ids.ids)]})
-        add_inv.add_lines()
+        ).create(
+            {"line_ids": [(6, 0, self.inv_customer.invoice_line_ids.ids)]}
+        ).add_lines()
 
+    def test_01_add_from_invoice_customer(self):
+        """Test wizard to create RMA from a customer invoice."""
+        self._add_customer_invoice_lines()
         self.assertEqual(len(self.rma_group_customer.rma_line_ids), 2)
         for t in self.rma_group_supplier.rma_line_ids.mapped("type"):
             self.assertEqual(t, "customer")
@@ -188,6 +191,7 @@ class TestRmaAccount(common.SingleTransactionCase):
 
     def test_03_rma_refund_operation(self):
         """Test RMA quantities using refund operations."""
+        self._add_customer_invoice_lines()
         # Received refund_policy:
         rma_1 = self.rma_group_customer.rma_line_ids.filtered(
             lambda r: r.product_id == self.product_1
@@ -205,6 +209,7 @@ class TestRmaAccount(common.SingleTransactionCase):
 
     def test_04_rma_create_refund(self):
         """Generate a Refund from a customer RMA."""
+        self._add_customer_invoice_lines()
         rma = self.rma_group_customer.rma_line_ids.filtered(
             lambda r: r.product_id == self.product_2
         )
@@ -234,9 +239,7 @@ class TestRmaAccount(common.SingleTransactionCase):
         rma = rma_line_form.save()
         self.assertEqual(rma.product_id, self.product_1)
         self.assertEqual(rma.product_qty, 3.0)
-        # Remember that the test is SingleTransactionCase.
-        # This supplier invoice has been referenced in 3 RMA lines.
-        self.assertEqual(self.inv_supplier.used_in_rma_count, 3)
+        self.assertEqual(self.inv_supplier.used_in_rma_count, 1)
         self.assertEqual(self.inv_supplier.rma_count, 0)
 
     def test_06_default_journal(self):

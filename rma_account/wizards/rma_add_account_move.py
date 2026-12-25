@@ -27,9 +27,7 @@ class RmaAddAccountMove(models.TransientModel):
     rma_id = fields.Many2one(
         "rma.order", string="RMA Order", readonly=True, ondelete="cascade"
     )
-    partner_id = fields.Many2one(
-        comodel_name="res.partner", string="Partner", readonly=True
-    )
+    partner_id = fields.Many2one(comodel_name="res.partner", readonly=True)
     line_ids = fields.Many2many(
         "account.move.line",
         "rma_add_account_move_add_line_rel",

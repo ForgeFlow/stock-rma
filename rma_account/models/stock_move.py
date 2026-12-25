@@ -16,7 +16,7 @@ class StockMove(models.Model):
         ).rma_line_id.sudo()._check_refund_zero_cost()
         return moves
 
-    def _get_value_from_returns(self, quantity, at_date=None):
+    def _get_value_from_returns(self, quantity):
         reference_move = self.rma_line_id.reference_move_id
         if (
             self.is_in
@@ -26,27 +26,25 @@ class StockMove(models.Model):
             reference_qty = reference_move._get_valued_qty()
             return {
                 "value": 0
-                if self.product_uom.is_zero(reference_qty)
-                else reference_move.sudo().value * quantity / reference_qty,
+                if self.uom_id.is_zero(reference_qty)
+                else abs(reference_move.sudo().value * quantity / reference_qty),
                 "quantity": quantity,
                 "description": self.env._(
                     "Value based on original move %(reference)s",
                     reference=reference_move.reference,
                 ),
             }
-        return super()._get_value_from_returns(quantity, at_date=at_date)
+        return super()._get_value_from_returns(quantity)
 
-    def _get_value_from_std_price(self, quantity, std_price=False, at_date=None):
-        res = super()._get_value_from_std_price(
-            quantity, std_price=std_price, at_date=at_date
-        )
+    def _get_value_from_std_price(self, quantity, std_price=False):
+        res = super()._get_value_from_std_price(quantity, std_price=std_price)
         if (
             self.env.context.get("rma_keep_receipt_cost")
             and self.rma_line_id
             and self.is_in
         ):
             valued_qty = self._get_valued_qty()
-            if not self.product_uom.is_zero(valued_qty):
+            if not self.uom_id.is_zero(valued_qty):
                 res["value"] = self.value * quantity / valued_qty
         return res
 
