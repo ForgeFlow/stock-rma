@@ -33,7 +33,7 @@ class StockRule(models.Model):
         if "rma_line_id" in values:
             line = values.get("rma_line_id")
             line = self.env["rma.order.line"].browse([line])
-        elif "stock_reference_id" in values and values["stock_reference_id"]:
+        elif values.get("stock_reference_id"):
             stock_reference = values["stock_reference_id"]
             line = stock_reference.rma_line_id
         if line:

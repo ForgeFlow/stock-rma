@@ -1,4 +1,4 @@
-<?xml version="1.0" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo noupdate="1">
     <record id="location_rma" model="stock.location">
         <field name="name">WH RMA</field>
@@ -112,7 +112,7 @@
     <record id="route_rma_customer" model='stock.route'>
         <field name="name">RMA Customer</field>
         <field name="company_id" eval="0" />
-        <field name="sequence">10</field>
+        <field name="sequence" eval="10" />
         <field name="product_selectable" eval="False" />
         <field name="product_categ_selectable" eval="False" />
         <field name="warehouse_selectable" eval="False" />
@@ -122,7 +122,7 @@
     <record id="route_rma_supplier" model='stock.route'>
         <field name="name">RMA Supplier</field>
         <field name="company_id" eval="0" />
-        <field name="sequence">10</field>
+        <field name="sequence" eval="10" />
         <field name="product_selectable" eval="False" />
         <field name="product_categ_selectable" eval="False" />
         <field name="warehouse_selectable" eval="False" />
@@ -132,7 +132,7 @@
     <record id="route_rma_dropship" model='stock.route'>
         <field name="name">RMA Dropship</field>
         <field name="company_id" eval="0" />
-        <field name="sequence">10</field>
+        <field name="sequence" eval="10" />
         <field name="product_selectable" eval="False" />
         <field name="product_categ_selectable" eval="False" />
         <field name="warehouse_selectable" eval="False" />

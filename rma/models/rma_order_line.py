@@ -53,9 +53,12 @@ class RmaOrderLine(models.Model):
         for move in self.move_ids:
             first_usage = move._get_first_usage()
             last_usage = move._get_last_usage()
-            if last_usage == "internal" and first_usage != "internal":
-                pickings |= move.picking_id
-            elif last_usage == "supplier" and first_usage == "customer":
+            if (
+                last_usage == "internal"
+                and first_usage != "internal"
+                or last_usage == "supplier"
+                and first_usage == "customer"
+            ):
                 pickings |= move.picking_id
         return pickings
 
@@ -65,9 +68,12 @@ class RmaOrderLine(models.Model):
         for move in self.move_ids:
             first_usage = move._get_first_usage()
             last_usage = move._get_last_usage()
-            if last_usage == "internal" and first_usage != "internal":
-                moves |= move
-            elif last_usage == "supplier" and first_usage == "customer":
+            if (
+                last_usage == "internal"
+                and first_usage != "internal"
+                or last_usage == "supplier"
+                and first_usage == "customer"
+            ):
                 moves |= move
         return moves
 
@@ -89,12 +95,16 @@ class RmaOrderLine(models.Model):
         for move in self.move_ids:
             first_usage = move._get_first_usage()
             last_usage = move._get_last_usage()
-            if first_usage in ("internal", "production") and last_usage in (
-                "customer",
-                "supplier",
+            if (
+                first_usage in ("internal", "production")
+                and last_usage
+                in (
+                    "customer",
+                    "supplier",
+                )
+                or last_usage == "customer"
+                and first_usage == "supplier"
             ):
-                pickings |= move.picking_id
-            elif last_usage == "customer" and first_usage == "supplier":
                 pickings |= move.picking_id
         return pickings
 
@@ -118,9 +128,12 @@ class RmaOrderLine(models.Model):
                 moves = rec._get_out_moves()
             for move in moves.filtered(lambda m: m.state in states):
                 # If the move is part of a chain don't count it
-                if direction == "out" and move.move_orig_ids:
-                    continue
-                elif direction == "in" and move.move_dest_ids:
+                if (
+                    direction == "out"
+                    and move.move_orig_ids
+                    or direction == "in"
+                    and move.move_dest_ids
+                ):
                     continue
                 if move.state == "done":
                     qty += product_obj._compute_quantity(move.quantity, rec.uom_id)

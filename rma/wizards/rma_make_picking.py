@@ -247,10 +247,12 @@ class RmaMakePicking(models.TransientModel):
         move_line_model = self.env["stock.move.line"]
         # Force the reservation of the RMA specific lot for incoming shipments.
         for move in pickings.move_ids.filtered(
-            lambda x: x.state not in ("draft", "cancel", "done", "waiting")
-            and x.rma_line_id
-            and x.product_id.tracking in ("lot", "serial")
-            and x.rma_line_id.lot_id
+            lambda x: (
+                x.state not in ("draft", "cancel", "done", "waiting")
+                and x.rma_line_id
+                and x.product_id.tracking in ("lot", "serial")
+                and x.rma_line_id.lot_id
+            )
         ):
             # Force the reservation of the RMA specific lot for incoming shipments.
             is_final_step = self._is_final_step(move)

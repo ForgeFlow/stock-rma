@@ -292,12 +292,10 @@ class TestRma(common.TransactionCase):
     @classmethod
     def _receive_rma(cls, rma_line_ids):
         wizard = cls.rma_make_picking.with_context(
-            **{
-                "active_ids": rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         wizard._create_picking()
         pickings = rma_line_ids._get_in_pickings()
@@ -314,12 +312,10 @@ class TestRma(common.TransactionCase):
     @classmethod
     def _deliver_rma(cls, rma_line_ids):
         wizard = cls.rma_make_picking.with_context(
-            **{
-                "active_ids": rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "outgoing",
-                "active_id": 1,
-            }
+            active_ids=rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="outgoing",
+            active_id=1,
         ).create({})
         wizard._create_picking()
         pickings = rma_line_ids._get_out_pickings()
@@ -498,14 +494,12 @@ class TestRma(common.TransactionCase):
                     }
                 )
                 wizard.with_context(
-                    **{
-                        "move_ids": [(4, move.id)],
-                        "reference_move_id": move.id,
-                        "customer": True,
-                        "active_ids": rma_id.id,
-                        "partner_id": move.partner_id.id,
-                        "active_model": "rma.order",
-                    }
+                    move_ids=[(4, move.id)],
+                    reference_move_id=move.id,
+                    customer=True,
+                    active_ids=rma_id.id,
+                    partner_id=move.partner_id.id,
+                    active_model="rma.order",
                 ).default_get([str(move.id), str(cls.partner_id.id)])
                 data = (
                     wizard.with_user(cls.rma_basic_user)
@@ -524,13 +518,11 @@ class TestRma(common.TransactionCase):
                     }
                 )
                 wizard.with_context(
-                    **{
-                        "move_ids": [(4, move.id)],
-                        "reference_move_id": move.id,
-                        "active_ids": rma_id.id,
-                        "partner_id": move.partner_id.id,
-                        "active_model": "rma.order",
-                    }
+                    move_ids=[(4, move.id)],
+                    reference_move_id=move.id,
+                    active_ids=rma_id.id,
+                    partner_id=move.partner_id.id,
+                    active_model="rma.order",
                 ).default_get([str(move.id), str(cls.partner_id.id)])
                 data = wizard.with_user(
                     cls.rma_basic_user
@@ -611,9 +603,7 @@ class TestRma(common.TransactionCase):
 
     def test_01_rma_order_line(self):
         for line in self.rma_customer_id.rma_line_ids:
-            line.with_context(
-                **{"default_rma_id": line.rma_id.id}
-            )._default_warehouse_id()
+            line.with_context(default_rma_id=line.rma_id.id)._default_warehouse_id()
             line._default_location_id()
             line._onchange_delivery_address()
             line._compute_in_shipment_count()
@@ -656,12 +646,10 @@ class TestRma(common.TransactionCase):
     def test_02_customer_rma(self):
         self.rma_customer_id.rma_line_ids.action_rma_to_approve()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": self.rma_customer_id.rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=self.rma_customer_id.rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         wizard._create_picking()
         res = self.rma_customer_id.rma_line_ids.action_view_in_shipments()
@@ -778,12 +766,10 @@ class TestRma(common.TransactionCase):
         )
 
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_id": 1,
-                "active_ids": self.rma_customer_id.rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "outgoing",
-            }
+            active_id=1,
+            active_ids=self.rma_customer_id.rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="outgoing",
         ).create({})
         wizard._create_picking()
         res = self.rma_customer_id.rma_line_ids.action_view_out_shipments()
@@ -912,12 +898,10 @@ class TestRma(common.TransactionCase):
             line.action_rma_to_approve()
             line.action_rma_approve()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_id": 1,
-                "active_ids": self.rma_droship_id.rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-            }
+            active_id=1,
+            active_ids=self.rma_droship_id.rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
         ).create({})
         wizard._create_picking()
         res = self.rma_droship_id.rma_line_ids.action_view_in_shipments()
@@ -941,11 +925,9 @@ class TestRma(common.TransactionCase):
             self.rma_droship_id.out_shipment_count, 0, "Incorrect Out Shipment Count"
         )
         wizard = self.make_supplier_rma.with_context(
-            **{
-                "active_ids": self.rma_droship_id.rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "active_id": 1,
-            }
+            active_ids=self.rma_droship_id.rma_line_ids.ids,
+            active_model="rma.order.line",
+            active_id=1,
         ).create({})
         wizard.make_supplier_rma()
         lines = self.rma_droship_id.rma_line_ids.mapped("supplier_rma_line_ids")
@@ -1012,12 +994,10 @@ class TestRma(common.TransactionCase):
         self.rma_supplier_id.rma_line_ids._onchange_operation_id()
         self.rma_supplier_id.rma_line_ids._onchange_delivery_address()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": self.rma_supplier_id.rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "outgoing",
-                "active_id": 2,
-            }
+            active_ids=self.rma_supplier_id.rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="outgoing",
+            active_id=2,
         ).create({})
         wizard._create_picking()
         picking = self.rma_supplier_id.rma_line_ids._get_out_pickings()
@@ -1132,12 +1112,10 @@ class TestRma(common.TransactionCase):
             "Wrong qty_received",
         )
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_id": 1,
-                "active_ids": self.rma_supplier_id.rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-            }
+            active_id=1,
+            active_ids=self.rma_supplier_id.rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
         ).create({})
         wizard._create_picking()
         res = self.rma_supplier_id.rma_line_ids.action_view_in_shipments()
@@ -1302,12 +1280,10 @@ class TestRma(common.TransactionCase):
         rma_form.save()
         rma.rma_line_ids.action_rma_approve()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": rma.rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=rma.rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         with self.assertRaisesRegex(UserError, "No rule found"):
             wizard._create_picking()
@@ -1317,12 +1293,10 @@ class TestRma(common.TransactionCase):
         rma_lines.write({"receipt_policy": "delivered"})
         self.assertEqual(sum(rma_lines.mapped("qty_to_receive")), 0)
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": rma_lines.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=rma_lines.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         with self.assertRaisesRegex(ValidationError, "No quantity to transfer"):
             wizard._create_picking()
@@ -1359,12 +1333,10 @@ class TestRma(common.TransactionCase):
         self.rma_customer_id.rma_line_ids.action_rma_to_approve()
         self.rma_customer_id.rma_line_ids.operation_id = self.rma_cust_replace_op_2sc_id
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": self.rma_customer_id.rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=self.rma_customer_id.rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         wizard._create_picking()
         # cancel first line and check it cancel the dest moves, but leave the picking
@@ -1388,14 +1360,12 @@ class TestRma(common.TransactionCase):
 
         # generate 2 step expedition for the 2 remaining lines
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": self.rma_customer_id.rma_line_ids.filtered(
-                    lambda rol: rol.state != "canceled"
-                ).ids,
-                "active_model": "rma.order.line",
-                "picking_type": "outgoing",
-                "active_id": 1,
-            }
+            active_ids=self.rma_customer_id.rma_line_ids.filtered(
+                lambda rol: rol.state != "canceled"
+            ).ids,
+            active_model="rma.order.line",
+            picking_type="outgoing",
+            active_id=1,
         ).create({})
         for line in wizard.item_ids:
             line.qty_to_deliver = line.product_qty
@@ -1483,12 +1453,10 @@ class TestRma(common.TransactionCase):
     def test_12_supplier_rma_single_line(self):
         rma_line_id = self.rma_supplier_id.rma_line_ids[0].id
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": [rma_line_id],
-                "active_model": "rma.order.line",
-                "picking_type": "outgoing",
-                "active_id": 2,
-            }
+            active_ids=[rma_line_id],
+            active_model="rma.order.line",
+            picking_type="outgoing",
+            active_id=2,
         ).create({})
         wizard._create_picking()
         picking = self.rma_supplier_id.rma_line_ids[0]._get_out_pickings()
@@ -1517,12 +1485,10 @@ class TestRma(common.TransactionCase):
         rma = rma_customer_id.rma_line_ids
         rma.action_rma_to_approve()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": rma.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": rma.ids[0],
-            }
+            active_ids=rma.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=rma.ids[0],
         ).create({})
         wizard.action_create_picking()
         res = rma.action_view_in_shipments()
@@ -1541,12 +1507,10 @@ class TestRma(common.TransactionCase):
             mv.picked = True
         picking._action_done()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_id": rma.ids[0],
-                "active_ids": rma.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "outgoing",
-            }
+            active_id=rma.ids[0],
+            active_ids=rma.ids,
+            active_model="rma.order.line",
+            picking_type="outgoing",
         ).create({})
         wizard.action_create_picking()
         res = rma.action_view_out_shipments()
@@ -1584,12 +1548,10 @@ class TestRma(common.TransactionCase):
         rma = rma_customer_id.rma_line_ids
         rma.action_rma_to_approve()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": rma.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": rma.ids[0],
-            }
+            active_ids=rma.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=rma.ids[0],
         ).create({})
         wizard.action_create_picking()
         res = rma.action_view_in_shipments()
@@ -1608,12 +1570,10 @@ class TestRma(common.TransactionCase):
             mv.picked = True
         picking._action_done()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_id": rma.ids[0],
-                "active_ids": rma.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "outgoing",
-            }
+            active_id=rma.ids[0],
+            active_ids=rma.ids,
+            active_model="rma.order.line",
+            picking_type="outgoing",
         ).create({})
         wizard.action_create_picking()
         res = rma.action_view_out_shipments()
@@ -1671,12 +1631,10 @@ class TestRma(common.TransactionCase):
         )
         quant_lot2.quantity = 0
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": rma.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "outgoing",
-                "active_id": rma.ids[0],
-            }
+            active_ids=rma.ids,
+            active_model="rma.order.line",
+            picking_type="outgoing",
+            active_id=rma.ids[0],
         ).create({})
         wizard.action_create_picking()
         res = rma.action_view_out_shipments()
@@ -1724,12 +1682,10 @@ class TestRma(common.TransactionCase):
         # Generate reception for the rma group and check incoming quantities
         rma_line = rma_customer.rma_line_ids
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": rma_customer.rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=rma_customer.rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         wizard._create_picking()
         in_pickings = rma_line._get_in_pickings()
@@ -1754,12 +1710,10 @@ class TestRma(common.TransactionCase):
 
         # generate 2 step expedition and check quantities
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": rma_line.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "outgoing",
-                "active_id": 1,
-            }
+            active_ids=rma_line.ids,
+            active_model="rma.order.line",
+            picking_type="outgoing",
+            active_id=1,
         ).create({})
         wizard.with_context(test=True)._create_picking()
         out_picking = rma_line._get_out_pickings()
@@ -1830,12 +1784,10 @@ class TestRma(common.TransactionCase):
         # Generate reception for the rma group and check incoming quantities
         rma_line = rma_customer.rma_line_ids
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": rma_customer.rma_line_ids.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=rma_customer.rma_line_ids.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         wizard._create_picking()
         first_in_picking = rma_line._get_in_pickings()
@@ -1859,12 +1811,10 @@ class TestRma(common.TransactionCase):
 
         # generate 2 step expedition and check quantities
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": rma_line.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "outgoing",
-                "active_id": 1,
-            }
+            active_ids=rma_line.ids,
+            active_model="rma.order.line",
+            picking_type="outgoing",
+            active_id=1,
         ).create({})
         wizard.with_context(test=True)._create_picking()
         out_picking = rma_line._get_out_pickings()
@@ -1958,12 +1908,10 @@ class TestRma(common.TransactionCase):
         lines = self.rma_customer_id.rma_line_ids
         lines.filtered(lambda x: x.state == "draft").action_rma_to_approve()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": lines.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=lines.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         wizard._create_picking()
         incoming = lines.mapped("move_ids").filtered(
@@ -1990,12 +1938,10 @@ class TestRma(common.TransactionCase):
         lines.operation_id.sudo().customer_owned = True
         lines.filtered(lambda x: x.state == "draft").action_rma_to_approve()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": lines.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=lines.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         wizard._create_picking()
         picking = self.env["stock.picking"].browse(
@@ -2030,12 +1976,10 @@ class TestRma(common.TransactionCase):
         lines[0].operation_id = owned_operation
         lines.filtered(lambda x: x.state == "draft").action_rma_to_approve()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": lines.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=lines.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         wizard._create_picking()
         pickings = (

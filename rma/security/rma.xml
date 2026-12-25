@@ -1,14 +1,14 @@
-<?xml version="1.0" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo noupdate="0">
-    <record model="ir.module.category" id="module_category_rma">
+    <record id="module_category_rma" model="ir.module.category">
         <field name="name">RMA</field>
         <field name="parent_id" ref="base.module_category_sales" />
-        <field name="sequence">30</field>
+        <field name="sequence" eval="30" />
     </record>
 
-    <record model="res.groups.privilege" id="module_privilege_rma">
+    <record id="module_privilege_rma" model="res.groups.privilege">
         <field name="name">RMA</field>
-        <field name="sequence">10</field>
+        <field name="sequence" eval="10" />
         <field name="category_id" ref="module_category_rma" />
     </record>
 
@@ -53,7 +53,7 @@
         <field name="privilege_id" ref="module_privilege_rma" />
     </record>
 
-    <record model="ir.rule" id="rma_order_rule">
+    <record id="rma_order_rule" model="ir.rule">
         <field name="name">rma order multi-company</field>
         <field name="model_id" search="[('model','=','rma.order')]" model="ir.model" />
         <field name="global" eval="True" />
@@ -61,7 +61,7 @@
             name="domain_force"
         >['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
     </record>
-    <record model="ir.rule" id="rma_order_line_rule">
+    <record id="rma_order_line_rule" model="ir.rule">
         <field name="name">rma order line multi-company</field>
         <field
             name="model_id"
@@ -73,7 +73,7 @@
             name="domain_force"
         >['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
     </record>
-    <record model="ir.rule" id="rma_operation_rule">
+    <record id="rma_operation_rule" model="ir.rule">
         <field name="name">rma operation multi-company</field>
         <field
             name="model_id"
