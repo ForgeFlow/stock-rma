@@ -219,7 +219,9 @@ class RmaOrderLine(models.Model):
         for sale_line in self.sale_line_ids.filtered(
             lambda p: p.state not in ("draft", "sent", "cancel")
         ):
-            qty += sale_line.product_uom_qty
+            qty += sale_line.product_uom_id._compute_quantity(
+                sale_line.product_uom_qty, self.uom_id
+            )
         return qty
 
     def _get_sale_delivery_moves(self):

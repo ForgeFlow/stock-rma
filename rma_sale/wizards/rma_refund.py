@@ -11,18 +11,28 @@ class RmaRefund(models.TransientModel):
         res["sale_line_id"] = line.sale_line_id.id
         return res
 
+    def _convert_price_to_rma_uom(self, line, rma):
+        if not line.product_uom_id or line.product_id != rma.product_id:
+            return line.price_unit
+        return line.product_uom_id._compute_price(line.price_unit, rma.uom_id)
+
     def _get_refund_price_unit(self, rma):
         price_unit = super()._get_refund_price_unit(rma)
         if rma.operation_id.refund_free_of_charge:
             return price_unit
         if rma.type == "customer":
             if rma.account_move_line_id:
-                price_unit = rma.account_move_line_id.price_unit
+                price_unit = self._convert_price_to_rma_uom(
+                    rma.account_move_line_id, rma
+                )
             elif rma.sale_line_id:
-                price_unit = rma.sale_line_id.price_unit
+                price_unit = self._convert_price_to_rma_uom(rma.sale_line_id, rma)
             else:
                 # Fall back to the sale price if no reference is found.
-                price_unit = rma.product_id.with_company(rma.company_id).lst_price
+                product = rma.product_id.with_company(rma.company_id)
+                price_unit = product.uom_id._compute_price(
+                    product.lst_price, rma.uom_id
+                )
         return price_unit
 
     def _get_refund_discount(self, rma):
