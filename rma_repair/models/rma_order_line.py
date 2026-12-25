@@ -7,7 +7,14 @@ from odoo import api, fields, models
 class RmaOrderLine(models.Model):
     _inherit = "rma.order.line"
 
-    @api.depends("repair_ids", "repair_type", "repair_ids.state", "qty_to_receive")
+    @api.depends(
+        "repair_ids",
+        "repair_type",
+        "repair_ids.state",
+        "repair_ids.product_qty",
+        "repair_ids.uom_id",
+        "qty_to_receive",
+    )
     def _compute_qty_to_repair(self):
         for line in self:
             if line.repair_type == "no":
@@ -21,12 +28,26 @@ class RmaOrderLine(models.Model):
             else:
                 line.qty_to_repair = 0.0
 
-    @api.depends("repair_ids", "repair_type", "repair_ids.state", "qty_to_receive")
+    @api.depends(
+        "repair_ids",
+        "repair_type",
+        "repair_ids.state",
+        "repair_ids.product_qty",
+        "repair_ids.uom_id",
+        "qty_to_receive",
+    )
     def _compute_qty_repaired(self):
         for line in self:
             line.qty_repaired = line._get_rma_repaired_qty()
 
-    @api.depends("repair_ids", "repair_type", "repair_ids.state", "qty_to_receive")
+    @api.depends(
+        "repair_ids",
+        "repair_type",
+        "repair_ids.state",
+        "repair_ids.product_qty",
+        "repair_ids.uom_id",
+        "qty_to_receive",
+    )
     def _compute_qty_under_repair(self):
         for line in self:
             line.qty_under_repair = line._get_rma_under_repair_qty()
@@ -117,10 +138,7 @@ class RmaOrderLine(models.Model):
         self.ensure_one()
         qty = 0.0
         for repair in self.repair_ids.filtered(lambda p: p.state == "done"):
-            repair_qty = self.uom_id._compute_quantity(
-                repair.product_qty, repair.product_uom
-            )
-            qty += repair_qty
+            qty += repair.uom_id._compute_quantity(repair.product_qty, self.uom_id)
         return qty
 
     def _get_rma_under_repair_qty(self):
@@ -129,10 +147,7 @@ class RmaOrderLine(models.Model):
         for repair in self.repair_ids.filtered(
             lambda p: p.state not in ("cancel", "done")
         ):
-            repair_qty = self.uom_id._compute_quantity(
-                repair.product_qty, repair.product_uom
-            )
-            qty += repair_qty
+            qty += repair.uom_id._compute_quantity(repair.product_qty, self.uom_id)
         return qty
 
     @api.onchange("operation_id")

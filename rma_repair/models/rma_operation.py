@@ -21,11 +21,9 @@ class RmaOperation(models.Model):
     )
     repair_route_id = fields.Many2one(
         comodel_name="stock.route",
-        string="Repair Route",
         domain=[("rma_selectable", "=", True)],
     )
     repair_picking_type_id = fields.Many2one(
         comodel_name="stock.picking.type",
-        string="Repair Picking Type",
         domain="[('code', '=', 'repair_operation')]",
     )
