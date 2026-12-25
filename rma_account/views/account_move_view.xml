@@ -10,7 +10,7 @@
                     type="object"
                     name="action_view_used_in_rma"
                     class="oe_stat_button"
-                    icon="fa-eject"
+                    icon="eject"
                     invisible="used_in_rma_count == 0"
                     groups="rma.group_rma_customer_user,rma.group_rma_supplier_user"
                 >
@@ -20,7 +20,7 @@
                     type="object"
                     name="action_view_rma"
                     class="oe_stat_button"
-                    icon="fa-list"
+                    icon="format_list_bulleted"
                     invisible="rma_count == 0"
                     groups="rma.group_rma_customer_user,rma.group_rma_supplier_user"
                 >

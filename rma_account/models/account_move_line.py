@@ -71,5 +71,19 @@ class AccountMoveLine(models.Model):
         help="This will contain the rma line that originated this line",
     )
 
-    def _get_stock_moves(self):
-        return super()._get_stock_moves() | self.rma_line_id.move_ids
+    @api.depends("rma_line_id.move_ids.state", "rma_line_id.move_ids.value")
+    def _compute_cogs_move_ids(self):
+        res = super()._compute_cogs_move_ids()
+        for line in self.filtered("rma_line_id"):
+            moves = line.rma_line_id.move_ids.filtered(
+                lambda m: (
+                    m.is_valued
+                    or m.is_dropship
+                    or any(ml._is_consigned_valued_line() for ml in m.move_line_ids)
+                )
+            )
+            # The cost to reverse is the one of the products returned: adding their
+            # replacement would cancel it out
+            returns = moves.filtered(lambda m: m.location_id.usage == "customer")
+            line.cogs_move_ids |= returns or moves
+        return res

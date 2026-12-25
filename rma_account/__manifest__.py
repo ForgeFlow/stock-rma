@@ -3,7 +3,7 @@
 
 {
     "name": "RMA Account",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "license": "LGPL-3",
     "category": "RMA",
     "summary": "Integrates RMA with Invoice Processing",
@@ -11,7 +11,7 @@
     "website": "https://github.com/ForgeFlow",
     "depends": ["stock_account", "rma"],
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/rma_operation.xml",
         "wizards/rma_add_account_move.xml",
         "wizards/rma_refund.xml",

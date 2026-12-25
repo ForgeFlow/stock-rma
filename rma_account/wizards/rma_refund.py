@@ -248,9 +248,7 @@ class RmaRefundItem(models.TransientModel):
         copy=False,
         digits="Product Unit of Measure",
     )
-    invoice_address_id = fields.Many2one(
-        comodel_name="res.partner", string="Invoice Address"
-    )
+    invoice_address_id = fields.Many2one(comodel_name="res.partner")
     qty_to_refund = fields.Float(
         string="Quantity To Refund", digits="Product Unit of Measure"
     )

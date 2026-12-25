@@ -166,7 +166,7 @@ class TestAccountMoveLineRmaOrderLine(common.TransactionCase):
             "partner_id": cls.partner1.id,
             "product_id": product.id,
             "state": "confirmed",
-            "product_uom": cls.product_uom_id.id or product.uom_id.id,
+            "uom_id": cls.product_uom_id.id or product.uom_id.id,
             "product_uom_qty": qty,
             "origin": "Test RMA",
             "location_id": src.id,

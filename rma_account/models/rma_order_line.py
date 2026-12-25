@@ -251,7 +251,7 @@ class RmaOrderLine(models.Model):
 
     def _remove_other_data_origin(self, exception):
         res = super()._remove_other_data_origin(exception)
-        if not exception == "account_move_line_id":
+        if exception != "account_move_line_id":
             self.account_move_line_id = False
         return res
 

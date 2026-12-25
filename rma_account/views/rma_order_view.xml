@@ -22,7 +22,7 @@
                     type="object"
                     name="action_view_invoice_refund"
                     class="oe_stat_button"
-                    icon="fa-pencil-square-o"
+                    icon="edit_square"
                     invisible="invoice_refund_count == 0"
                     groups="account.group_account_invoice"
                 >
@@ -36,7 +36,7 @@
                     type="object"
                     name="action_view_invoice"
                     class="oe_stat_button"
-                    icon="fa-pencil-square-o"
+                    icon="edit_square"
                     invisible="invoice_count == 0"
                     groups="account.group_account_invoice"
                 >

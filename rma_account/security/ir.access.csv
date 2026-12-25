@@ -1,0 +1,11 @@
+id,name,model_id,group_id/id,operation,domain
+access_account_move_customer_user,access_account_move,account.move,rma.group_rma_customer_user,r,
+access_account_move_supplier_user,access_account_move,account.move,rma.group_rma_supplier_user,r,
+access_account_move_line_customer_user,access_account_move_line,account.move.line,rma.group_rma_customer_user,r,
+access_account_move_line_supplier_user,access_account_move_line,account.move.line,rma.group_rma_supplier_user,r,
+access_rma_refund_customer_user_item,rma.refund.customer.user,rma.refund,rma.group_rma_customer_user,crud,
+access_rma_refund_supplier_user_item,rma.refund.supplier.user,rma.refund,rma.group_rma_supplier_user,crud,
+access_rma_refund_item_customer_user_item,rma.refund.item.customer.user,rma.refund.item,rma.group_rma_customer_user,crud,
+access_rma_refund_item_supplier_user_item,rma.refund.item.supplier.user,rma.refund.item,rma.group_rma_supplier_user,crud,
+access_rma_add_account_move_customer_user_item,rma.add.account.move.customer.user,rma_add_account_move,rma.group_rma_customer_user,crud,
+access_rma_add_account_move_supplier_user_item,rma.add.account.move.supplier.user,rma_add_account_move,rma.group_rma_supplier_user,crud,
