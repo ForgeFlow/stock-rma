@@ -231,11 +231,9 @@ class TestRmaRepair(common.SingleTransactionCase):
     def test_01_add_from_invoice_customer(self):
         """Test wizard to create RMA from a customer invoice."""
         add_inv = self.rma_add_invoice_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": self.rma_group_customer.id,
-                "active_model": "rma.order",
-            }
+            customer=True,
+            active_ids=self.rma_group_customer.id,
+            active_model="rma.order",
         ).create({"line_ids": [(6, 0, self.inv_customer.invoice_line_ids.ids)]})
         add_inv.add_lines()
         self.assertEqual(len(self.rma_group_customer.rma_line_ids), 3)
@@ -285,11 +283,7 @@ class TestRmaRepair(common.SingleTransactionCase):
         self.assertEqual(rma.qty_repaired, 0.0)
         self.assertEqual(rma.repair_transfer_count, 0)
         make_repair = self.rma_make_repair_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": rma.ids,
-                "active_model": "rma.order.line",
-            }
+            customer=True, active_ids=rma.ids, active_model="rma.order.line"
         ).new()
         make_repair.make_repair_order()
         rma._compute_repair_transfer_count()
@@ -315,11 +309,9 @@ class TestRmaRepair(common.SingleTransactionCase):
     def test_04_deliver_after_repair(self):
         """Only deliver after repair"""
         add_inv = self.rma_add_invoice_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": self.rma_group_customer_2.id,
-                "active_model": "rma.order",
-            }
+            customer=True,
+            active_ids=self.rma_group_customer_2.id,
+            active_model="rma.order",
         ).create({"line_ids": [(6, 0, self.inv_customer.invoice_line_ids.ids)]})
         add_inv.add_lines()
         rma = self.rma_group_customer_2.rma_line_ids.filtered(
@@ -330,12 +322,10 @@ class TestRmaRepair(common.SingleTransactionCase):
         rma.action_rma_to_approve()
         rma.action_rma_approve()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_ids": rma.id,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-                "active_id": 1,
-            }
+            active_ids=rma.id,
+            active_model="rma.order.line",
+            picking_type="incoming",
+            active_id=1,
         ).create({})
         wizard._create_picking()
         res = rma.action_view_in_shipments()
@@ -347,11 +337,7 @@ class TestRmaRepair(common.SingleTransactionCase):
         self.assertEqual(rma.repair_transfer_count, 0)
         self.assertEqual(rma.qty_to_deliver, 0.0)
         make_repair = self.rma_make_repair_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": rma.ids,
-                "active_model": "rma.order.line",
-            }
+            customer=True, active_ids=rma.ids, active_model="rma.order.line"
         ).new()
         make_repair.make_repair_order()
         rma._compute_repair_transfer_count()
