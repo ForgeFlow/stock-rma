@@ -29,7 +29,7 @@
                         type="object"
                         name="action_view_rma"
                         class="oe_stat_button"
-                        icon="fa-dropbox"
+                        icon="oi_dropbox"
                         invisible="rma_count == 0"
                         groups="rma.group_rma_customer_user"
                     >

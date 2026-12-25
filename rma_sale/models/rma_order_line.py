@@ -174,7 +174,7 @@ class RmaOrderLine(models.Model):
 
     def _remove_other_data_origin(self, exception):
         res = super()._remove_other_data_origin(exception)
-        if not exception == "sale_line_id":
+        if exception != "sale_line_id":
             self.sale_line_id = False
         return res
 
@@ -228,6 +228,7 @@ class RmaOrderLine(models.Model):
         return sale_lines.move_ids.filtered(
             lambda x: (
                 x.state == "done"
+                and x.product_id == self.product_id
                 and x.location_id.usage in ("internal", "supplier")
                 and x.location_dest_id.usage == "customer"
             )
@@ -238,5 +239,5 @@ class RmaOrderLine(models.Model):
         price_unit = super()._get_price_unit()
         moves = self._get_sale_delivery_moves()
         if moves:
-            price_unit = moves.sudo()._get_price_unit()
+            price_unit = moves.sudo()._get_price_unit_delivery()
         return price_unit

@@ -4,7 +4,7 @@
 from odoo.tests import common
 
 
-class TestRmaSale(common.SingleTransactionCase):
+class TestRmaSale(common.TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -93,18 +93,22 @@ class TestRmaSale(common.SingleTransactionCase):
             }
         )
 
-    def test_01_add_from_sale_order(self):
-        """Test wizard to create RMA from Sales Orders."""
+    def _add_sale_order_lines(self):
         add_sale = self.rma_add_sale_wiz.with_context(
             customer=True, active_ids=self.rma_group.id, active_model="rma.order"
         ).create(
             {"sale_id": self.so.id, "sale_line_ids": [(6, 0, self.so.order_line.ids)]}
         )
         add_sale.add_lines()
+
+    def test_01_add_from_sale_order(self):
+        """Test wizard to create RMA from Sales Orders."""
+        self._add_sale_order_lines()
         self.assertEqual(len(self.rma_group.rma_line_ids), 2)
 
     def test_02_rma_sale_operation(self):
         """Test RMA quantities using sale operations."""
+        self._add_sale_order_lines()
         # Received sale_policy:
         rma_1 = self.rma_group.rma_line_ids.filtered(
             lambda r: r.product_id == self.product_1
@@ -125,9 +129,12 @@ class TestRmaSale(common.SingleTransactionCase):
 
     def test_03_rma_create_sale(self):
         """Generate a Sales Order from a customer RMA."""
+        self._add_sale_order_lines()
         rma = self.rma_group.rma_line_ids.filtered(
             lambda r: r.product_id == self.product_2
         )
+        rma.operation_id = self.operation_2
+        rma._onchange_operation_id()
         self.assertEqual(rma.sales_count, 0)
         self.assertEqual(rma.qty_to_sell, 18.0)
         self.assertEqual(rma.qty_sold, 0.0)

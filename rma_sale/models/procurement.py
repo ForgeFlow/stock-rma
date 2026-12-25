@@ -11,8 +11,8 @@ class StockRule(models.Model):
         self,
         product_id,
         product_qty,
-        product_uom,
-        location_id,
+        uom_id,
+        location_dest_id,
         name,
         origin,
         company_id,
@@ -21,16 +21,15 @@ class StockRule(models.Model):
         res = super()._get_stock_move_values(
             product_id,
             product_qty,
-            product_uom,
-            location_id,
+            uom_id,
+            location_dest_id,
             name,
             origin,
             company_id,
             values,
         )
-        if "rma_line_id" in values:
-            line = values.get("rma_line_id")
-            line = self.env["rma.order.line"].browse([line])
+        if values.get("rma_line_id"):
+            line = self.env["rma.order.line"].browse(values["rma_line_id"])
             if line.reference_move_id:
                 return res
             res["price_unit"] = line._get_price_unit()

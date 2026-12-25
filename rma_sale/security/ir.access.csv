@@ -1,0 +1,7 @@
+id,name,model_id,group_id/id,operation,domain
+access_rma_order_line_make_sale_order_customer_user_item,rma.order.line.make.sale.order.customer.user,rma.make.sale.order,rma.group_rma_customer_user,crud,
+access_rma_order_line_make_sale_order_supplier_user_item,rma.order.line.make.sale.order.supplier.user,rma.make.sale.order,rma.group_rma_supplier_user,crud,
+access_rma_order_line_make_sale_order_item_customer_user_item,rma.order.line.make.sale.order.item.customer.user,rma.order.line.make.sale.order.item,rma.group_rma_customer_user,crud,
+access_rma_order_line_make_sale_order_item_supplier_user_item,rma.order.line.make.sale.order.item.supplier.user,rma.order.line.make.sale.order.item,rma.group_rma_supplier_user,crud,
+access_rma_add_sale_customer_user_item,rma.add.sale.customer.user,rma_add_sale,rma.group_rma_customer_user,crud,
+access_rma_add_sale_supplier_user_item,rma.add.sale.supplier.user,rma_add_sale,rma.group_rma_supplier_user,crud,

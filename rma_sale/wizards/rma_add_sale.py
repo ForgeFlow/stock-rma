@@ -29,9 +29,7 @@ class RmaAddSale(models.TransientModel):
     rma_id = fields.Many2one(
         comodel_name="rma.order", string="RMA Order", readonly=True
     )
-    partner_id = fields.Many2one(
-        comodel_name="res.partner", string="Partner", readonly=True
-    )
+    partner_id = fields.Many2one(comodel_name="res.partner", readonly=True)
     sale_id = fields.Many2one(comodel_name="sale.order", string="Order")
     sale_line_ids = fields.Many2many(
         "sale.order.line",
@@ -103,21 +101,20 @@ class RmaAddSale(models.TransientModel):
             if not route:
                 raise ValidationError(self.env._("Please define an rma route"))
         warehouse = self.rma_id.in_warehouse_id
-        if not warehouse:
-            if not operation.in_warehouse_id or not operation.out_warehouse_id:
-                warehouse = self.env["stock.warehouse"].search(
-                    [
-                        ("company_id", "=", self.rma_id.company_id.id),
-                        ("lot_rma_id", "!=", False),
-                    ],
-                    limit=1,
+        if not warehouse and (
+            not operation.in_warehouse_id or not operation.out_warehouse_id
+        ):
+            warehouse = self.env["stock.warehouse"].search(
+                [
+                    ("company_id", "=", self.rma_id.company_id.id),
+                    ("lot_rma_id", "!=", False),
+                ],
+                limit=1,
+            )
+            if not warehouse:
+                raise ValidationError(
+                    self.env._("Please define a warehouse with a default rma location.")
                 )
-                if not warehouse:
-                    raise ValidationError(
-                        self.env._(
-                            "Please define a warehouse with a default rma location."
-                        )
-                    )
         location = self.rma_id.location_id
         if not location:
             location = (
@@ -172,12 +169,10 @@ class RmaAddSale(models.TransientModel):
     def _should_create_rma_line(self, line, existing_sale_line, lot=False):
         if not lot and line in existing_sale_line:
             return False
-        if lot and (
-            lot.id not in self.lot_ids.ids
-            or lot.id in self.rma_id.rma_line_ids.mapped("lot_id").ids
-        ):
-            return False
-        return True
+        return not lot or (
+            lot.id in self.lot_ids.ids
+            and lot.id not in self.rma_id.rma_line_ids.mapped("lot_id").ids
+        )
 
     def _create_from_move_line(self, line):
         return True
@@ -186,7 +181,7 @@ class RmaAddSale(models.TransientModel):
         outgoing_lines = self.env["stock.move.line"]
         incoming_lines = self.env["stock.move.line"]
         sent_moves = sale_line.move_ids.filtered(
-            lambda m: m.state == "done" and not m.scrap_id
+            lambda m: m.state == "done" and not m.is_scrap
         )
         for move in sent_moves:
             if move.location_dest_id.usage == "customer" and (
@@ -198,12 +193,12 @@ class RmaAddSale(models.TransientModel):
                 incoming_lines |= move.move_line_ids
         sent_product_data = {}
         for line in outgoing_lines:
-            key = (line.product_id, line.product_uom_id, line.lot_id)
+            key = (line.product_id, line.uom_id, line.lot_id)
             if key not in sent_product_data:
                 sent_product_data[key] = 0.0
             sent_product_data[key] += line.quantity
         for line in incoming_lines:
-            key = (line.product_id, line.product_uom_id, line.lot_id)
+            key = (line.product_id, line.uom_id, line.lot_id)
             if key not in sent_product_data:
                 sent_product_data[key] = 0.0
             sent_product_data[key] -= line.quantity
