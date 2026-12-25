@@ -123,7 +123,7 @@
                             type="object"
                             name="action_view_in_shipments"
                             class="oe_stat_button"
-                            icon="fa-truck"
+                            icon="local_shipping"
                             invisible="in_shipment_count == 0"
                             groups="stock.group_stock_user"
                         >
@@ -137,7 +137,7 @@
                             type="object"
                             name="action_view_out_shipments"
                             class="oe_stat_button"
-                            icon="fa-truck"
+                            icon="local_shipping"
                             invisible="out_shipment_count == 0"
                             groups="stock.group_stock_user"
                         >
@@ -151,7 +151,7 @@
                             type="object"
                             name="action_view_lines"
                             class="oe_stat_button"
-                            icon="fa-list"
+                            icon="format_list_bulleted"
                             invisible="line_count == 0"
                             groups="rma.group_rma_customer_user"
                         >
@@ -166,7 +166,7 @@
                             name="action_view_supplier_lines"
                             class="oe_stat_button"
                             invisible="supplier_line_count == 0"
-                            icon="fa-list"
+                            icon="format_list_bulleted"
                             groups="rma.group_rma_supplier_user"
                         >
                             <field

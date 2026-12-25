@@ -3,7 +3,7 @@
 
 {
     "name": "RMA (Return Merchandise Authorization)",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "license": "LGPL-3",
     "category": "RMA",
     "summary": "Introduces the return merchandise authorization (RMA) process in odoo",
@@ -13,7 +13,7 @@
     "demo": ["demo/stock_demo.xml"],
     "data": [
         "security/rma.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/rma_sequence.xml",
         "data/stock_data.xml",
         "data/rma_operation.xml",

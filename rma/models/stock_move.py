@@ -2,6 +2,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html)
 
 from odoo import api, fields, models
+from odoo.fields import Domain
 
 
 class StockMove(models.Model):
@@ -42,8 +43,8 @@ class StockMove(models.Model):
             return self.move_dest_ids[0]._get_last_usage()
         else:
             return (
-                self.location_final_id.usage
-                if self.location_final_id
+                self.forecasted_location_id.usage
+                if self.forecasted_location_id
                 else self.location_dest_id.usage
             )
 
@@ -83,7 +84,8 @@ class StockMove(models.Model):
     def _search_picking_for_assignation_domain(self):
         domain = super()._search_picking_for_assignation_domain()
         if self.rma_line_id:
-            domain += [("owner_id", "=", self._rma_customer_owner().id or False)]
+            owner = self._rma_customer_owner()
+            domain = Domain(domain) & Domain("owner_id", "=", owner.id or False)
         return domain
 
     def _get_new_picking_values(self):

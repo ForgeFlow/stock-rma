@@ -451,12 +451,10 @@ class RmaOrderLine(models.Model):
     )
     supplier_address_id = fields.Many2one(
         comodel_name="res.partner",
-        string="Supplier Address",
         help="Address of the supplier in case of Customer RMA operation dropship.",
     )
     customer_address_id = fields.Many2one(
         comodel_name="res.partner",
-        string="Customer Address",
         help="Address of the customer in case of Supplier RMA operation dropship.",
     )
     qty_to_receive = fields.Float(
@@ -589,8 +587,8 @@ class RmaOrderLine(models.Model):
         data = {
             "product_id": sm.product_id.id,
             "lot_id": lot and lot.id or False,
-            "origin": sm.picking_id.name or sm.name,
-            "uom_id": sm.product_uom.id,
+            "origin": sm.picking_id.name or sm.reference,
+            "uom_id": sm.uom_id.id,
             "product_qty": sm.product_uom_qty,
             "delivery_address_id": sm.picking_id.partner_id.id,
             "operation_id": operation.id,
@@ -644,7 +642,7 @@ class RmaOrderLine(models.Model):
                 )
 
     def _remove_other_data_origin(self, exception):
-        if not exception == "reference_move_id":
+        if exception != "reference_move_id":
             self.reference_move_id = False
         return True
 

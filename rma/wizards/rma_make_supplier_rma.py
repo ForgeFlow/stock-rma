@@ -150,23 +150,23 @@ class RmaMakeSupplierRma(models.TransientModel):
         return data
 
     def make_supplier_rma(self):
-        self = self.with_context(supplier=True, customer=False)
-        rma_obj = self.env["rma.order"]
-        rma_line_obj = self.env["rma.order.line"]
+        wizard = self.with_context(supplier=True, customer=False)
+        rma_obj = wizard.env["rma.order"]
+        rma_line_obj = wizard.env["rma.order.line"]
         rma = False
 
-        for item in self.item_ids:
+        for item in wizard.item_ids:
             line = item.line_id
             if item.product_qty <= 0.0:
-                raise ValidationError(self.env._("Enter a positive quantity."))
+                raise ValidationError(wizard.env._("Enter a positive quantity."))
 
-            if self.supplier_rma_id:
-                rma = self.supplier_rma_id
-            if not rma and len(self.item_ids) > 1:
-                rma_data = self._prepare_supplier_rma(line.company_id)
+            if wizard.supplier_rma_id:
+                rma = wizard.supplier_rma_id
+            if not rma and len(wizard.item_ids) > 1:
+                rma_data = wizard._prepare_supplier_rma(line.company_id)
                 rma = rma_obj.create(rma_data)
 
-            rma_line_data = self._prepare_supplier_rma_line(rma, item)
+            rma_line_data = wizard._prepare_supplier_rma_line(rma, item)
             rec = rma_line_obj.create(rma_line_data)
             # Ensure that configuration on the operation is applied (like
             #  policies).
@@ -174,8 +174,8 @@ class RmaMakeSupplierRma(models.TransientModel):
             #  favor of (pre)computed stored editable fields for all policies
             #  and configuration in the RMA operation.
             rec._onchange_operation_id()
-        action = self.env.ref("rma.action_rma_supplier_lines")
-        rma_lines = self.item_ids.mapped("line_id.supplier_rma_line_ids").ids
+        action = wizard.env.ref("rma.action_rma_supplier_lines")
+        rma_lines = wizard.item_ids.mapped("line_id.supplier_rma_line_ids").ids
         result = action.sudo().read()[0]
         result["domain"] = [("id", "in", rma_lines)]
         return result
@@ -206,6 +206,5 @@ class RmaLineMakeRmaOrderItem(models.TransientModel):
     product_qty = fields.Float(string="Quantity", digits="Product UoS")
     operation_id = fields.Many2one(
         comodel_name="rma.operation",
-        string="Operation",
         domain=[("type", "=", "supplier")],
     )

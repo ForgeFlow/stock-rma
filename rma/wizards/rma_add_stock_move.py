@@ -28,9 +28,7 @@ class RmaAddStockMove(models.TransientModel):
     rma_id = fields.Many2one(
         comodel_name="rma.order", string="RMA Order", readonly=True, ondelete="cascade"
     )
-    partner_id = fields.Many2one(
-        comodel_name="res.partner", string="Partner", readonly=True
-    )
+    partner_id = fields.Many2one(comodel_name="res.partner", readonly=True)
     move_ids = fields.Many2many(
         comodel_name="stock.move",
         string="Stock Moves",
@@ -139,8 +137,8 @@ class RmaAddStockMove(models.TransientModel):
             "reference_move_id": sm.id,
             "product_id": sm.product_id.id,
             "lot_id": lot and lot.id or False,
-            "origin": sm.picking_id.name or sm.name,
-            "uom_id": sm.product_uom.id,
+            "origin": sm.picking_id.name or sm.reference,
+            "uom_id": sm.uom_id.id,
             "operation_id": operation.id,
             "product_qty": product_qty,
             "delivery_address_id": sm.picking_id.partner_id.id,
@@ -168,7 +166,7 @@ class RmaAddStockMove(models.TransientModel):
         for sm in self.move_ids:
             tracking_move = sm.product_id.tracking in ("serial", "lot")
             if sm not in existing_stock_moves or tracking_move:
-                if sm.product_id.tracking == "none":
+                if not sm.product_id.tracking:
                     data = self._prepare_rma_line_from_stock_move(sm, lot=False)
                     rec = rma_line_obj.with_context(
                         default_rma_id=self.rma_id.id

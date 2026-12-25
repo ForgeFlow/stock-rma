@@ -12,9 +12,7 @@ class RmaAddSerialWiz(models.TransientModel):
     rma_id = fields.Many2one(
         comodel_name="rma.order", string="RMA Order", readonly=True, ondelete="cascade"
     )
-    partner_id = fields.Many2one(
-        comodel_name="res.partner", string="Partner", readonly=True
-    )
+    partner_id = fields.Many2one(comodel_name="res.partner", readonly=True)
     partner_shipping_id = fields.Many2one(
         string="Deliver To",
         comodel_name="res.partner",
@@ -49,8 +47,8 @@ class RmaAddSerialWiz(models.TransientModel):
             )
             return
 
-        self = self.with_company(self.rma_id.company_id)
-        addr = self.partner_id.address_get(["delivery"])
+        partner = self.partner_id.with_company(self.rma_id.company_id)
+        addr = partner.address_get(["delivery"])
         self.update(
             {
                 "partner_shipping_id": addr["delivery"],

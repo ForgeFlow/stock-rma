@@ -5,7 +5,6 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import float_compare
 
 
 class RmaMakePicking(models.TransientModel):
@@ -137,7 +136,8 @@ class RmaMakePicking(models.TransientModel):
         else:
             warehouse = line.out_warehouse_id
             route = line.out_route_id
-            if line.product_id.sale_delay:
+            # The customer lead time only exists when Sales is installed
+            if "sale_delay" in line.product_id._fields:
                 date_planned += timedelta(days=line.product_id.sale_delay)
         if not route:
             raise ValidationError(self.env._("No route specified"))
@@ -174,7 +174,7 @@ class RmaMakePicking(models.TransientModel):
         else:
             qty = item.qty_to_deliver
         product = item.line_id.product_id
-        if float_compare(qty, 0, precision_rounding=product.uom_id.rounding) != 1:
+        if product.uom_id.compare(qty, 0) != 1:
             raise ValidationError(
                 self.env._(
                     "No quantity to transfer on %(arg1)s shipment of product %(arg2)s.",
@@ -236,12 +236,10 @@ class RmaMakePicking(models.TransientModel):
             and self.env.context.get("picking_type") == "outgoing"
         ):
             return True
-        if (
+        return (
             move.rma_line_id.type == "supplier"
             and self.env.context.get("picking_type") == "incoming"
-        ):
-            return True
-        return False
+        )
 
     def _force_reservation_specific_lot(self, pickings, picking_type):
         move_line_model = self.env["stock.move.line"]
@@ -354,7 +352,7 @@ class RmaMakePickingItem(models.TransientModel):
         "rma.order.line", string="RMA order Line", ondelete="cascade"
     )
     rma_id = fields.Many2one("rma.order", related="line_id.rma_id", string="RMA Group")
-    product_id = fields.Many2one("product.product", string="Product")
+    product_id = fields.Many2one("product.product")
     product_qty = fields.Float(
         related="line_id.product_qty",
         string="Quantity Ordered",

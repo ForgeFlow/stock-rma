@@ -341,7 +341,7 @@ class TestRma(common.TransactionCase):
         )
 
     @classmethod
-    def _create_product(cls, name, tracking="none"):
+    def _create_product(cls, name, tracking=False):
         return cls.product_product_model.create(
             {
                 "name": name,
@@ -566,7 +566,7 @@ class TestRma(common.TransactionCase):
             "origin": picking_in.name,
             "company_id": picking_in.picking_type_id.warehouse_id.company_id.id,
             "product_id": product.id,
-            "product_uom": product.uom_id.id,
+            "uom_id": product.uom_id.id,
             "state": "draft",
             "product_uom_qty": qty,
             "location_id": location_id,
@@ -584,7 +584,7 @@ class TestRma(common.TransactionCase):
                             {
                                 "picking_id": picking_in.id,
                                 "product_id": product.id,
-                                "product_uom_id": product.uom_id.id,
+                                "uom_id": product.uom_id.id,
                                 "quantity": qty,
                                 "lot_id": lot_id,
                                 "package_id": origin_package_id,
@@ -1993,3 +1993,37 @@ class TestRma(common.TransactionCase):
         self.assertEqual(owned.owner_id, owner)
         self.assertEqual(owned.move_ids.rma_line_id, lines[0])
         self.assertFalse((pickings - owned).owner_id)
+
+    def test_22_chained_move_without_rma(self):
+        """A chained move that is not from an RMA is procured as usual."""
+        picking = self._create_picking(self.partner_id, self.wh.out_type_id)
+        move = self.env["stock.move"].create(
+            self._prepare_move(
+                self.product_1, 1, self.stock_location, self.customer_location, picking
+            )
+        )
+        values = move._prepare_procurement_values()
+        self.assertFalse(values["rma_line_id"])
+        move_values = self.customer_out_rule._get_stock_move_values(
+            self.product_1,
+            1,
+            self.product_1.uom_id,
+            self.customer_location,
+            "Chained move",
+            "Chained move",
+            self.company,
+            values,
+        )
+        self.assertNotIn("rma_line_id", move_values)
+
+    def test_23_add_untracked_stock_move(self):
+        """The wizard adds a line for a move of a product without tracking."""
+        move = self.rma_customer_id.rma_line_ids.reference_move_id[:1]
+        self.assertFalse(move.product_id.tracking)
+        rma = self.rma.create({"partner_id": self.partner_id.id})
+        wizard = self.rma_add_stock_move.with_context(
+            active_ids=rma.ids, active_model="rma.order", customer=True
+        ).create({"move_ids": [(6, 0, move.ids)]})
+        wizard.add_lines()
+        self.assertEqual(rma.rma_line_ids.reference_move_id, move)
+        self.assertEqual(rma.rma_line_ids.product_id, move.product_id)

@@ -52,37 +52,4 @@
         <field name="name">RMA Groups</field>
         <field name="privilege_id" ref="module_privilege_rma" />
     </record>
-
-    <record id="rma_order_rule" model="ir.rule">
-        <field name="name">rma order multi-company</field>
-        <field name="model_id" search="[('model','=','rma.order')]" model="ir.model" />
-        <field name="global" eval="True" />
-        <field
-            name="domain_force"
-        >['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rma_order_line_rule" model="ir.rule">
-        <field name="name">rma order line multi-company</field>
-        <field
-            name="model_id"
-            search="[('model','=','rma.order.line')]"
-            model="ir.model"
-        />
-        <field name="global" eval="True" />
-        <field
-            name="domain_force"
-        >['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rma_operation_rule" model="ir.rule">
-        <field name="name">rma operation multi-company</field>
-        <field
-            name="model_id"
-            search="[('model','=','rma.operation')]"
-            model="ir.model"
-        />
-        <field name="global" eval="True" />
-        <field
-            name="domain_force"
-        >['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
-    </record>
 </odoo>

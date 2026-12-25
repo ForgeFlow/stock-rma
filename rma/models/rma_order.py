@@ -1,8 +1,6 @@
 # Copyright (C) 2017-20 ForgeFlow S.L.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html)
 
-from datetime import datetime
-
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
@@ -72,7 +70,7 @@ class RmaOrder(models.Model):
 
     @api.model
     def _default_date_rma(self):
-        return datetime.now()
+        return fields.Datetime.now()
 
     @api.model
     def _default_warehouse_id(self):
@@ -101,9 +99,7 @@ class RmaOrder(models.Model):
         default=lambda self: self._default_date_rma(),
         store=True,
     )
-    partner_id = fields.Many2one(
-        comodel_name="res.partner", string="Partner", required=True
-    )
+    partner_id = fields.Many2one(comodel_name="res.partner", required=True)
     rma_line_ids = fields.One2many("rma.order.line", "rma_id", string="RMA lines")
     in_shipment_count = fields.Integer(
         compute="_compute_in_shipment_count", string="# of Shipments"
@@ -117,7 +113,6 @@ class RmaOrder(models.Model):
     )
     company_id = fields.Many2one(
         "res.company",
-        string="Company",
         required=True,
         default=lambda self: self.env.company,
     )
@@ -165,12 +160,10 @@ class RmaOrder(models.Model):
     supplier_to_customer = fields.Boolean("The supplier will send to the customer")
     supplier_address_id = fields.Many2one(
         comodel_name="res.partner",
-        string="Supplier Address",
         help="Address of the supplier in case of Customer RMA operation dropship.",
     )
     customer_address_id = fields.Many2one(
         comodel_name="res.partner",
-        string="Customer Address",
         help="Address of the customer in case of Supplier RMA operation dropship.",
     )
     state = fields.Selection(

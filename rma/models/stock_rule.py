@@ -12,8 +12,8 @@ class StockRule(models.Model):
         self,
         product_id,
         product_qty,
-        product_uom,
-        location_id,
+        uom_id,
+        location_dest_id,
         name,
         origin,
         company_id,
@@ -22,8 +22,8 @@ class StockRule(models.Model):
         res = super()._get_stock_move_values(
             product_id,
             product_qty,
-            product_uom,
-            location_id,
+            uom_id,
+            location_dest_id,
             name,
             origin,
             company_id,
@@ -31,8 +31,7 @@ class StockRule(models.Model):
         )
         line = self.env["rma.order.line"]
         if "rma_line_id" in values:
-            line = values.get("rma_line_id")
-            line = self.env["rma.order.line"].browse([line])
+            line = line.browse(values["rma_line_id"])
         elif values.get("stock_reference_id"):
             stock_reference = values["stock_reference_id"]
             line = stock_reference.rma_line_id
@@ -72,12 +71,10 @@ class StockRule(models.Model):
         rma_route_check = self.env.context.get("rma_route_check")
         if rma_route_check:
             if res and not res.route_id.rma_selectable:
-                msg = (
-                    "No rule found for this product {product} and location {location} "
-                    "that is valid for RMA operations."
-                )
                 raise ValidationError(
-                    self.env._(msg).format(
+                    self.env._(
+                        "No rule found for this product %(product)s and location "
+                        "%(location)s that is valid for RMA operations.",
                         product=product_id.default_code or product_id.name,
                         location=location_id.complete_name,
                     )

@@ -115,14 +115,6 @@
         parent="rma.menu_rma_config_warehouse"
         sequence="10"
     />
-    <menuitem
-        id="rma_product_product_menu"
-        name="Product Variants"
-        action="stock.stock_product_normal_action"
-        parent="rma.menu_rma_config_warehouse"
-        sequence="20"
-        groups="product.group_product_variant"
-    />
 
     <menuitem
         id="menu_rma_config_partners"

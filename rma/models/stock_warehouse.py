@@ -186,7 +186,7 @@ class StockWarehouse(models.Model):
 
     def get_rma_rules_dict(self):
         self.ensure_one()
-        rma_rules = dict()
+        rma_rules = {}
         customer_loc, supplier_loc = self._get_partner_locations()
         rma_rules["rma_customer_in"] = {
             "name": self._format_rulename(self, customer_loc, self.lot_rma_id.name),
