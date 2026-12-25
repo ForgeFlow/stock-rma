@@ -71,7 +71,7 @@ class TestAccountMoveLineRmaOrderLine(common.TransactionCase):
     def _create_user(cls, login, groups, company):
         """Create a user."""
         group_ids = [group.id for group in groups]
-        user = cls.res_users_model.with_context(**{"no_reset_password": True}).create(
+        user = cls.res_users_model.with_context(no_reset_password=True).create(
             {
                 "name": "Test User",
                 "login": login,
@@ -227,12 +227,10 @@ class TestAccountMoveLineRmaOrderLine(common.TransactionCase):
                 rma.price_unit = 1.0
         rma_line.action_rma_approve()
         wizard = self.rma_make_picking.with_context(
-            **{
-                "active_id": 1,
-                "active_ids": rma_line.ids,
-                "active_model": "rma.order.line",
-                "picking_type": "incoming",
-            }
+            active_id=1,
+            active_ids=rma_line.ids,
+            active_model="rma.order.line",
+            picking_type="incoming",
         ).create({})
         operation = self.env["rma.operation"].search(
             [("type", "=", "customer"), ("refund_policy", "=", "received")], limit=1
@@ -250,11 +248,7 @@ class TestAccountMoveLineRmaOrderLine(common.TransactionCase):
         # picking.move_line_ids.write({"qty_done": 1.0})
         picking.button_validate()
         make_refund = self.rma_refund_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": rma_line.ids,
-                "active_model": "rma.order.line",
-            }
+            customer=True, active_ids=rma_line.ids, active_model="rma.order.line"
         ).create(
             {
                 "description": "Test refund",
@@ -272,8 +266,9 @@ class TestAccountMoveLineRmaOrderLine(common.TransactionCase):
         )
         refund.action_post()
         cogs_line = refund.line_ids.filtered(
-            lambda line: line.display_type == "cogs"
-            and line.account_id == self.account_cogs
+            lambda line: (
+                line.display_type == "cogs" and line.account_id == self.account_cogs
+            )
         )
         self.assertEqual(sum(cogs_line.mapped("balance")), -1.0)
         for aml in rma_line.refund_line_ids.move_id.invoice_line_ids:

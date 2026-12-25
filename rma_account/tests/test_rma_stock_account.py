@@ -64,11 +64,7 @@ class TestRmaStockAccount(TestRma):
 
     def _refund_rma_line(self, rma_line, qty):
         make_refund = self.rma_refund_wiz.with_context(
-            **{
-                "customer": True,
-                "active_ids": rma_line.ids,
-                "active_model": "rma.order.line",
-            }
+            customer=True, active_ids=rma_line.ids, active_model="rma.order.line"
         ).create({"description": "Test refund"})
         make_refund.item_ids.qty_to_refund = qty
         make_refund.invoice_refund()
