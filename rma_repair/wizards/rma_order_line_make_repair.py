@@ -96,9 +96,7 @@ class RmaLineMakeRepairItem(models.TransientModel):
     rma_id = fields.Many2one(
         comodel_name="rma.order", related="line_id.rma_id", string="RMA Order"
     )
-    product_id = fields.Many2one(
-        comodel_name="product.product", string="Product", readonly=True
-    )
+    product_id = fields.Many2one(comodel_name="product.product", readonly=True)
     product_qty = fields.Float(string="Quantity to repair", digits="Product UoS")
     product_uom_id = fields.Many2one(
         comodel_name="uom.uom", string="UoM", readonly=True
@@ -127,7 +125,6 @@ class RmaLineMakeRepairItem(models.TransientModel):
     )
     picking_type_id = fields.Many2one(
         comodel_name="stock.picking.type",
-        string="Picking Type",
         domain="[('code', '=', 'repair_operation'), ('company_id', '=', company_id)]",
         required=True,
     )
@@ -139,7 +136,7 @@ class RmaLineMakeRepairItem(models.TransientModel):
             "partner_id": rma_line.partner_id.id,
             "product_qty": self.product_qty,
             "rma_line_id": rma_line.id,
-            "product_uom": rma_line.uom_id.id,
+            "uom_id": rma_line.uom_id.id,
             "company_id": rma_line.company_id.id,
             "picking_type_id": self.picking_type_id.id,
             "under_warranty": rma_line.under_warranty,
@@ -196,7 +193,7 @@ class RmaLineMakeRepairItem(models.TransientModel):
             "reference_ids": ref,
             "rma_line_id": self.line_id.id,
             "is_rma_repair_transfer": True,
-            "partner_id": self.line_id.partner_id,
+            "partner_id": self.line_id.partner_id.id,
         }
         return values
 
@@ -206,7 +203,7 @@ class RmaLineMakeRepairItem(models.TransientModel):
         procurement = self.env["stock.rule"].Procurement(
             self.product_id,
             self.product_qty,
-            self.product_id.uom_id,
+            self.product_uom_id,
             dest_location,
             values["origin"],
             values["origin"],

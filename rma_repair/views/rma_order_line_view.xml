@@ -10,7 +10,7 @@
                     type="object"
                     name="action_view_repair_order"
                     class="oe_stat_button"
-                    icon="fa-wrench"
+                    icon="build"
                     groups="stock.group_stock_user"
                     invisible="repair_count == 0"
                 >
@@ -24,7 +24,7 @@
                     type="object"
                     name="action_view_repair_transfers"
                     class="oe_stat_button"
-                    icon="fa-truck"
+                    icon="local_shipping"
                     groups="stock.group_stock_user"
                     invisible="repair_transfer_count == 0"
                 >

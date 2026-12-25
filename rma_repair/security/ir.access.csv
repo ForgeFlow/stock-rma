@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_rma_order_line_make_repair_customer_user_item,rma.order.line.make.repair.customer.user,rma.order.line.make.repair,rma.group_rma_customer_user,crud,
+access_rma_order_line_make_supplier_user_item,rma.order.line.make.repair.supplier.user,rma.order.line.make.repair,rma.group_rma_supplier_user,crud,
+access_rma_order_line_make_repair_item_customer_user_item,rma.order.line.make.repair.item.customer.user,rma.order.line.make.repair.item,rma.group_rma_customer_user,crud,
+access_rma_order_line_make_repair_item_supplier_user_item,rma.order.line.make.repair.item.supplier.user,rma.order.line.make.repair.item,rma.group_rma_supplier_user,crud,

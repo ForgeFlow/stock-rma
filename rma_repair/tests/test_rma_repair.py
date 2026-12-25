@@ -6,7 +6,7 @@ from odoo.tests import common, tagged
 
 
 @tagged("post_install", "-at_install")
-class TestRmaRepair(common.SingleTransactionCase):
+class TestRmaRepair(common.TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -215,9 +215,6 @@ class TestRmaRepair(common.SingleTransactionCase):
         cls.inv_line_2 = cls.inv_customer.invoice_line_ids[1]
         cls.inv_line_3 = cls.inv_customer.invoice_line_ids[2]
 
-        cls.rma_group_customer_2 = cls.rma_obj.create(
-            {"partner_id": cls.customer1.id, "type": "customer"}
-        )
         cls.bank_journal = cls.env["account.journal"].search(
             [("type", "=", "bank")], limit=1
         )
@@ -228,14 +225,23 @@ class TestRmaRepair(common.SingleTransactionCase):
         cls.material.product_tmpl_id.standard_price = 10
         cls.stock_location = cls.env.ref("stock.stock_location_stock")
 
-    def test_01_add_from_invoice_customer(self):
-        """Test wizard to create RMA from a customer invoice."""
+    def _add_invoice_lines(self):
         add_inv = self.rma_add_invoice_wiz.with_context(
             customer=True,
             active_ids=self.rma_group_customer.id,
             active_model="rma.order",
         ).create({"line_ids": [(6, 0, self.inv_customer.invoice_line_ids.ids)]})
         add_inv.add_lines()
+
+    def _make_repair(self, rma):
+        make_repair = self.rma_make_repair_wiz.with_context(
+            customer=True, active_ids=rma.ids, active_model="rma.order.line"
+        ).new()
+        make_repair.make_repair_order()
+
+    def test_01_add_from_invoice_customer(self):
+        """Test wizard to create RMA from a customer invoice."""
+        self._add_invoice_lines()
         self.assertEqual(len(self.rma_group_customer.rma_line_ids), 3)
         rma_1 = self.rma_group_customer.rma_line_ids.filtered(
             lambda r: r.product_id == self.product_1
@@ -254,6 +260,7 @@ class TestRmaRepair(common.SingleTransactionCase):
 
     def test_02_rma_repair_operation(self):
         """Test RMA quantities using repair operations."""
+        self._add_invoice_lines()
         # Received repair_type:
         rma_1 = self.rma_group_customer.rma_line_ids.filtered(
             lambda r: r.product_id == self.product_1
@@ -273,6 +280,7 @@ class TestRmaRepair(common.SingleTransactionCase):
 
     def test_03_create_repair_order(self):
         """Generate a Repair Order from a customer RMA."""
+        self._add_invoice_lines()
         rma = self.rma_group_customer.rma_line_ids.filtered(
             lambda r: r.product_id == self.product_2
         )
@@ -282,14 +290,11 @@ class TestRmaRepair(common.SingleTransactionCase):
         self.assertEqual(rma.qty_to_repair, 15.0)
         self.assertEqual(rma.qty_repaired, 0.0)
         self.assertEqual(rma.repair_transfer_count, 0)
-        make_repair = self.rma_make_repair_wiz.with_context(
-            customer=True, active_ids=rma.ids, active_model="rma.order.line"
-        ).new()
-        make_repair.make_repair_order()
+        self._make_repair(rma)
         rma._compute_repair_transfer_count()
         self.assertEqual(rma.repair_transfer_count, 1)
         repair_transfer_move = rma.move_ids.filtered(
-            lambda x: x.location_final_id == self.repair_loc
+            lambda x: x.forecasted_location_id == self.repair_loc
         )
         self.assertEqual(repair_transfer_move.location_id, self.stock_rma_location)
         self.assertEqual(repair_transfer_move.product_qty, 15.0)
@@ -299,8 +304,8 @@ class TestRmaRepair(common.SingleTransactionCase):
         self.assertEqual(repair.picking_type_id, self.repair_picking_type)
         self.assertEqual(repair.product_location_src_id, self.repair_loc)
         self.assertEqual(repair.location_id, self.wh.lot_stock_id)
-        self.assertEqual(repair.product_uom, rma.uom_id)
-        rma.repair_ids.action_repair_start()
+        self.assertEqual(repair.uom_id, rma.uom_id)
+        rma.repair_ids.action_validate()
         self.assertEqual(rma.repair_count, 1)
         self.assertEqual(rma.qty_to_repair, 0.0)
         self.assertEqual(rma.qty_repaired, 0.0)
@@ -308,13 +313,8 @@ class TestRmaRepair(common.SingleTransactionCase):
 
     def test_04_deliver_after_repair(self):
         """Only deliver after repair"""
-        add_inv = self.rma_add_invoice_wiz.with_context(
-            customer=True,
-            active_ids=self.rma_group_customer_2.id,
-            active_model="rma.order",
-        ).create({"line_ids": [(6, 0, self.inv_customer.invoice_line_ids.ids)]})
-        add_inv.add_lines()
-        rma = self.rma_group_customer_2.rma_line_ids.filtered(
+        self._add_invoice_lines()
+        rma = self.rma_group_customer.rma_line_ids.filtered(
             lambda r: r.product_id == self.product_3
         )
         rma.operation_id = self.operation_3.id
@@ -336,23 +336,41 @@ class TestRmaRepair(common.SingleTransactionCase):
         picking._action_done()
         self.assertEqual(rma.repair_transfer_count, 0)
         self.assertEqual(rma.qty_to_deliver, 0.0)
-        make_repair = self.rma_make_repair_wiz.with_context(
-            customer=True, active_ids=rma.ids, active_model="rma.order.line"
-        ).new()
-        make_repair.make_repair_order()
+        self._make_repair(rma)
         rma._compute_repair_transfer_count()
         self.assertEqual(rma.repair_transfer_count, 1)
         repair_transfer_move = rma.move_ids.filtered(
-            lambda x: x.location_final_id == self.repair_loc
+            lambda x: x.forecasted_location_id == self.repair_loc
         )
         self.assertEqual(repair_transfer_move.location_id, self.stock_rma_location)
         self.assertEqual(repair_transfer_move.product_id, rma.product_id)
         repair = rma.repair_ids
         repair.action_validate()
-        repair.action_repair_start()
         repair.action_repair_end()
         self.assertEqual(rma.qty_repaired, 1.0)
         self.assertEqual(rma.qty_to_deliver, 1.0)
         self.assertEqual(rma.qty_repaired, 1.0)
         self.assertEqual(rma.delivery_policy, "repair")
         self.assertEqual(rma.qty_delivered, 0.0)
+
+    def test_05_repair_other_uom(self):
+        """The repaired quantities are given in the unit of the RMA line."""
+        self._add_invoice_lines()
+        rma = self.rma_group_customer.rma_line_ids.filtered(
+            lambda r: r.product_id == self.product_2
+        )
+        rma.action_rma_to_approve()
+        rma.action_rma_approve()
+        self._make_repair(rma)
+        repair = rma.repair_ids
+        self.assertEqual(rma.qty_under_repair, 15)
+        repair.write(
+            {"uom_id": self.env.ref("uom.product_uom_dozen").id, "product_qty": 1}
+        )
+        self.assertEqual(rma.qty_under_repair, 12)
+        self.assertEqual(rma.qty_to_repair, 3)
+        repair.action_validate()
+        repair.action_repair_end()
+        self.assertEqual(rma.qty_repaired, 12)
+        self.assertEqual(rma.qty_under_repair, 0)
+        self.assertEqual(rma.qty_to_repair, 3)
