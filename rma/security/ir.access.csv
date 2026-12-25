@@ -1,0 +1,24 @@
+id,name,model_id,group_id/id,operation,domain
+access_rma_user_customer,rma.order.customer.user,rma.order,rma.group_rma_customer_user,crud,
+access_rma_user_supplier,rma.order.supplier.user,rma.order,rma.group_rma_supplier_user,crud,
+rma_order_rule,rma order multi-company,rma.order,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_rma_line_customer_user,rma.order.line.customer.user,rma.order.line,rma.group_rma_customer_user,crud,
+access_rma_line_supplier_user,rma.order.line.customer.supplier,rma.order.line,rma.group_rma_supplier_user,crud,
+access_rma_order_line_user,access_rma_order_line,rma.order.line,base.group_user,r,
+rma_order_line_rule,rma order line multi-company,rma.order.line,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_rma_operation_manager,access_rma_operation,rma.operation,rma.group_rma_manager,crud,
+access_rma_operation_customer_user,access_rma_operation,rma.operation,rma.group_rma_customer_user,r,
+access_rma_operation_supplier_user,access_rma_operation,rma.operation,rma.group_rma_supplier_user,r,
+rma_operation_rule,rma operation multi-company,rma.operation,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_rma_picking_wizard_customer,rma.order.manager,rma_make_picking.wizard,rma.group_rma_customer_user,crud,
+access_rma_picking_wizard_supplier,rma.order.manager,rma_make_picking.wizard,rma.group_rma_supplier_user,crud,
+access_rma_picking_wizard_item_customer,rma.order.manager,rma_make_picking.wizard.item,rma.group_rma_customer_user,crud,
+access_rma_picking_wizard_item_supplier,rma.order.manager,rma_make_picking.wizard.item,rma.group_rma_supplier_user,crud,
+access_rma_make_supplier_rma_customer_user,rma.make.supplier.rma.customer.user,rma.make.supplier.rma,rma.group_rma_customer_user,crud,
+access_rma_make_supplier_rma_supplier_user,rma.make.supplier.rma.supplier.user,rma.make.supplier.rma,rma.group_rma_supplier_user,crud,
+access_rma_order_line_make_supplier_rma_customer_user_item,rma.order.line.make.supplier.rma.item.customer.user,rma.order.line.make.supplier.rma.item,rma.group_rma_customer_user,crud,
+access_rma_order_line_make_supplier_rmasupplier_user_item,rma.order.line.make.supplier.rma.item.supplier.user,rma.order.line.make.supplier.rma.item,rma.group_rma_supplier_user,crud,
+access_rma_add_stock_move_customer_user_item,rma.add.stock.move.customer.user,rma_add_stock_move,rma.group_rma_customer_user,crud,
+access_rma_add_stock_move_supplier_user_item,rma.add.stock.move.supplier.user,rma_add_stock_move,rma.group_rma_supplier_user,crud,
+access_rma_add_serial_wiz_customer,access_rma_add_serial_wiz_customer,rma.add.serial.wiz,rma.group_rma_customer_user,crud,
+access_rma_add_serial_wiz_supplier,access_rma_add_serial_wiz_supplier,rma.add.serial.wiz,rma.group_rma_supplier_user,crud,
