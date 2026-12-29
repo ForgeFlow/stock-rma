@@ -83,10 +83,13 @@ class RmaOrderLine(models.Model):
         for move in self.move_ids:
             first_usage = move._get_first_usage()
             last_usage = move._get_last_usage()
-            if first_usage in ("internal", "production") and last_usage != "internal":
+            if (
+                first_usage in ("internal", "production")
+                and last_usage != "internal"
+                or first_usage == "supplier"
+                and last_usage == "customer"
+            ):
                 moves |= move
-            elif first_usage == "supplier" and last_usage == "customer":
-                moves |= moves
         return moves
 
     @api.model
@@ -218,14 +221,15 @@ class RmaOrderLine(models.Model):
     @api.model
     def _get_supplier_rma_qty(self):
         return sum(
-            self.supplier_rma_line_ids.filtered(lambda r: r.state != "cancel").mapped(
+            self.supplier_rma_line_ids.filtered(lambda r: r.state != "canceled").mapped(
                 "product_qty"
             )
         )
 
     @api.depends(
         "customer_to_supplier",
-        "supplier_rma_line_ids",
+        "supplier_rma_line_ids.state",
+        "supplier_rma_line_ids.product_qty",
         "move_ids",
         "move_ids.state",
         "qty_received",
