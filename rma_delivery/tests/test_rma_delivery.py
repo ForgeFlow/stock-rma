@@ -53,3 +53,25 @@ class TestRmaDelivery(TestRma):
         self._validate(receipts)
         self._create_transfer(lines, "outgoing")
         self.assertEqual(lines._get_out_pickings().carrier_id, self.carrier_id)
+
+    def test_done_delivery_is_not_changed(self):
+        line = self.rma_customer_id.rma_line_ids[0]
+        line.delivery_policy = "ordered"
+        line.product_qty = 2
+        line.action_rma_to_approve()
+        wizard = self.rma_make_picking.with_context(
+            active_id=line.id,
+            active_ids=line.ids,
+            active_model="rma.order.line",
+            picking_type="outgoing",
+        ).create({})
+        wizard.item_ids.qty_to_deliver = 1
+        wizard._create_picking()
+        first_delivery = line._get_out_pickings()
+        first_delivery.carrier_id = False
+        self._validate(first_delivery)
+        self.assertEqual(first_delivery.state, "done")
+        self._create_transfer(line, "outgoing")
+        second_delivery = line._get_out_pickings() - first_delivery
+        self.assertFalse(first_delivery.carrier_id)
+        self.assertEqual(second_delivery.carrier_id, self.carrier_id)

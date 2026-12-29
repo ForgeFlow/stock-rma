@@ -9,9 +9,13 @@ class RmaMakePicking(models.TransientModel):
 
     def _create_picking(self):
         res = super()._create_picking()
-        for line in self.mapped("item_ids.line_id").filtered(
-            lambda x: x.operation_id.default_carrier_id
-        ):
-            pickings = line._get_out_pickings().filtered(lambda x: not x.carrier_id)
-            pickings.write({"carrier_id": line.operation_id.default_carrier_id.id})
+        if self.env.context.get("picking_type") != "outgoing":
+            return res
+        for line in self.item_ids.line_id:
+            carrier = line._get_delivery_carrier()
+            if carrier:
+                line._get_out_pickings().filtered(
+                    lambda picking: not picking.carrier_id
+                    and picking.state not in ("done", "cancel")
+                ).carrier_id = carrier
         return res
