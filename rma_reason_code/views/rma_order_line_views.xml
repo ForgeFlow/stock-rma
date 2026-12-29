@@ -4,7 +4,6 @@
     License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 -->
 <odoo>
-
     <record id="view_rma_line_tree" model="ir.ui.view">
         <field name="name">rma.order.line.tree - rma_reason_code</field>
         <field name="model">rma.order.line</field>
