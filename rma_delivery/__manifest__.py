@@ -3,10 +3,10 @@
 
 {
     "name": "RMA delivery integration",
-    "version": "18.0.1.0.0",
+    "version": "19.0.1.0.0",
     "license": "LGPL-3",
     "category": "RMA",
-    "summary": "RMA default carrier on operation" "in odoo",
+    "summary": "Default delivery carrier per RMA operation",
     "author": "ForgeFlow",
     "website": "https://github.com/ForgeFlow",
     "depends": ["rma", "stock_delivery"],

@@ -13,7 +13,6 @@ class TestRmaDelivery(TestRma):
                 "name": "Normal Delivery Charges",
                 "type": "service",
                 "list_price": 10.0,
-                "categ_id": cls.env.ref("delivery.product_category_deliveries").id,
             }
         )
         cls.carrier_id = cls.env["delivery.carrier"].create(
@@ -30,29 +29,27 @@ class TestRmaDelivery(TestRma):
             }
         )
 
-    def test_rma_delivery(self):
-        self.rma_customer_id.rma_line_ids.action_rma_to_approve()
-        wizard = self.rma_make_picking.with_context(
-            active_ids=self.rma_customer_id.rma_line_ids.ids,
+    def _create_transfer(self, lines, picking_type):
+        self.rma_make_picking.with_context(
+            active_id=lines.ids[0],
+            active_ids=lines.ids,
             active_model="rma.order.line",
-            picking_type="incoming",
-            active_id=self.rma_customer_id.rma_line_ids.ids[0],
-        ).create({})
-        wizard._create_picking()
-        res = self.rma_customer_id.rma_line_ids.action_view_in_shipments()
-        picking = self.env["stock.picking"].browse(res["res_id"])
-        picking.action_assign()
-        for mv in picking.move_ids:
-            mv.quantity = mv.product_uom_qty
-            mv.picked = True
+            picking_type=picking_type,
+        ).create({})._create_picking()
+
+    def _validate(self, picking):
+        for move in picking.move_ids:
+            move.quantity = move.product_uom_qty
+            move.picked = True
         picking._action_done()
-        wizard = self.rma_make_picking.with_context(
-            active_id=self.rma_customer_id.rma_line_ids.ids[0],
-            active_ids=self.rma_customer_id.rma_line_ids.ids,
-            active_model="rma.order.line",
-            picking_type="outgoing",
-        ).create({})
-        wizard._create_picking()
-        res = self.rma_customer_id.rma_line_ids.action_view_out_shipments()
-        picking = self.env["stock.picking"].browse(res["res_id"])
-        self.assertEqual(self.carrier_id.ids, picking.carrier_id.ids)
+
+    def test_rma_delivery(self):
+        lines = self.rma_customer_id.rma_line_ids
+        lines.action_rma_to_approve()
+        self._create_transfer(lines, "incoming")
+        receipts = lines._get_in_pickings()
+        self.assertTrue(receipts)
+        self.assertFalse(receipts.carrier_id)
+        self._validate(receipts)
+        self._create_transfer(lines, "outgoing")
+        self.assertEqual(lines._get_out_pickings().carrier_id, self.carrier_id)
