@@ -48,12 +48,12 @@ class RmaOrder(models.Model):
             state = "draft"
             if rec.rma_line_ids:
                 states = set(rec.rma_line_ids.mapped("state"))
-                if states == {"cancel"}:
+                if states == {"canceled"}:
                     state = "cancel"
                 elif "draft" in states:
                     state = "draft"
-                elif "to_approved" in states:
-                    state = "to_approved"
+                elif "to_approve" in states:
+                    state = "to_approve"
                 elif "approved" in states:
                     state = "approved"
                 else:
