@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_rma_user_customer,rma.order.customer.user,rma.order,rma_readonly.group_rma_readonly,r,
+access_rma_line_customer_user,rma.order.line.customer.user,rma.order.line,rma_readonly.group_rma_readonly,r,
+access_rma_operation_customer_user,access_rma_operation,rma.operation,rma_readonly.group_rma_readonly,r,
