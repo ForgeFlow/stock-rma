@@ -191,6 +191,7 @@ class TestRma(common.TransactionCase):
                 "picking_type_id": cls.supplier_out_picking_type.id,
                 "location_src_id": cls.supplier_location.id,
                 "location_dest_id": cls.customer_location.id,
+                "location_dest_from_rule": True,
                 "procure_method": "make_to_stock",
                 "route_id": cls.dropship_route.id,
                 "warehouse_id": cls.wh.id,
