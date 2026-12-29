@@ -227,12 +227,9 @@ class RmaOrderLine(models.Model):
             qty += self.uom_id._compute_quantity(line.product_qty, line.product_uom_id)
         return qty
 
-    def _get_purchase_price_unit(self):
-        """Cost of a unit in the receipts of the originating purchase, None if
-        nothing was received.
-
-        The methods of stock.move are not used because they return zero for the
-        moves of several products, as the ones of a kit.
+    def _get_purchase_price_unit(self, product):
+        """Cost of a unit of the product in the originating purchase, None if it
+        was not received.
         """
         self.ensure_one()
         line_sudo = self.sudo()
@@ -240,13 +237,27 @@ class RmaOrderLine(models.Model):
             line_sudo.purchase_order_line_id
             or line_sudo.account_move_line_id.purchase_line_id
         )
-        receipts = purchase_lines.move_ids.filtered(
-            lambda x: x.state == "done" and x.is_in
+        moves = purchase_lines.move_ids.filtered(lambda x: x.state == "done")
+        receipts = moves.filtered(lambda x: x.is_in or x._is_dropshipped())
+        product_receipts = receipts.filtered(lambda x: x.product_id == product)
+        value = sum(
+            move._get_value() if move._is_dropshipped() else move.value
+            for move in product_receipts or receipts
         )
-        qty = sum(move._get_valued_qty() for move in receipts)
-        return sum(receipts.mapped("value")) / qty if qty else None
+        if product_receipts:
+            qty = sum(move._get_valued_qty() for move in product_receipts)
+        elif product == purchase_lines.product_id:
+            # The receipts of a kit are the ones of its components
+            value -= sum(abs(move.value) for move in moves.filtered("is_out"))
+            qty = sum(
+                line.product_uom_id._compute_quantity(line.qty_received, product.uom_id)
+                for line in purchase_lines
+            )
+        else:
+            qty = 0
+        return value / qty if qty else None
 
     def _get_price_unit(self):
         self.ensure_one()
-        price_unit = self._get_purchase_price_unit()
+        price_unit = self._get_purchase_price_unit(self.product_id)
         return super()._get_price_unit() if price_unit is None else price_unit

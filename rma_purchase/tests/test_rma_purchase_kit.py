@@ -61,6 +61,13 @@ class TestRmaPurchaseKit(TestRmaStockAccount):
         """
         Test the cost of a purchased kit is taken from the receipts of its components
         """
-        # Average cost of the components
-        self.assertEqual(self._create_rma_line(self.kit)._get_price_unit(), 40)
-        self.assertEqual(self._create_rma_line(self.component)._get_price_unit(), 40)
+        self.assertEqual(self._create_rma_line(self.kit)._get_price_unit(), 200)
+        component_values = {
+            move.product_id: move.value / move.quantity
+            for move in self.po.picking_ids.move_ids
+        }
+        self.assertEqual(len(component_values), 2)
+        for product, cost in component_values.items():
+            self.assertAlmostEqual(
+                self._create_rma_line(product)._get_price_unit(), cost
+            )

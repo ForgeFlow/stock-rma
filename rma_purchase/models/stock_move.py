@@ -14,7 +14,7 @@ class StockMove(models.Model):
             and rma_line.type == "supplier"
             and not rma_line.reference_move_id
         ):
-            price_unit = rma_line._get_purchase_price_unit()
+            price_unit = rma_line._get_purchase_price_unit(self.product_id)
             if price_unit is not None:
                 return {
                     "value": price_unit * quantity,

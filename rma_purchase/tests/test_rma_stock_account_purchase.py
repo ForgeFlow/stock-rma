@@ -310,6 +310,56 @@ class TestRmaStockAccountPurchase(TestRmaStockAccount):
         self._do_picking(po.picking_ids)
         return po
 
+    def _create_rma_from_po(self, po, product):
+        return self.rma_line.new(
+            {
+                "type": "supplier",
+                "partner_id": po.partner_id.id,
+                "purchase_order_line_id": po.order_line.id,
+                "product_id": product.id,
+            }
+        )
+
+    def test_10_cost_after_vendor_return(self):
+        """
+        Test the cost is the one of the receipts even if everything was returned
+        """
+        po = self._create_received_po()
+        self.product_fifo_1.standard_price = 1234
+        rma_line = self._create_rma_from_po(po, self.product_fifo_1)
+        self.assertEqual(rma_line._get_price_unit(), 100)
+        return_wizard = (
+            self.env["stock.return.picking"]
+            .with_context(active_id=po.picking_ids.id, active_model="stock.picking")
+            .create({})
+        )
+        return_wizard.product_return_moves.quantity = 10
+        return_picking = self.env["stock.picking"].browse(
+            return_wizard.action_create_returns()["res_id"]
+        )
+        self._do_picking(return_picking)
+        self.assertEqual(len(po.order_line.move_ids), 2)
+        self.assertEqual(rma_line._get_price_unit(), 100)
+
+    def test_11_cost_other_product(self):
+        """
+        Test the cost of the receipt is not used when the RMA is for another product
+        """
+        po = self._create_received_po()
+        self.product_fifo_2.standard_price = 50
+        rma_line = self._create_rma_from_po(po, self.product_fifo_2)
+        self.assertEqual(rma_line._get_price_unit(), 50)
+
+    def test_12_cost_dropshipped(self):
+        """
+        Test the cost of a dropshipped purchase is the one of the purchase
+        """
+        self.product_fifo_1.standard_price = 1234
+        po = self._create_received_po(dropship=True)
+        self.assertTrue(po.order_line.move_ids._is_dropshipped())
+        rma_line = self._create_rma_from_po(po, self.product_fifo_1)
+        self.assertEqual(rma_line._get_price_unit(), 100)
+
     def test_13_replacement_cost(self):
         """
         Test the replacement of the supplier is valued at the cost of the purchase,
