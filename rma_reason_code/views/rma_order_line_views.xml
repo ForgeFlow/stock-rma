@@ -15,7 +15,6 @@
                     widget="many2many_tags"
                     options="{'color_field': 'color', 'no_create': True}"
                 />
-                <field name="allowed_reason_code_ids" column_invisible="1" />
             </field>
         </field>
     </record>
@@ -31,7 +30,6 @@
                     widget="many2many_tags"
                     options="{'color_field': 'color', 'no_create': True}"
                 />
-                <field name="allowed_reason_code_ids" column_invisible="1" />
             </field>
         </field>
     </record>
@@ -41,13 +39,12 @@
         <field name="model">rma.order.line</field>
         <field name="inherit_id" ref="rma.view_rma_line_form" />
         <field name="arch" type="xml">
-            <field name="assigned_to" position='after'>
+            <field name="operation_id" position="before">
                 <field
                     name="reason_code_ids"
                     widget="many2many_tags"
                     options="{'color_field': 'color', 'no_create': True}"
                 />
-                <field name="allowed_reason_code_ids" invisible="1" />
             </field>
         </field>
     </record>
@@ -57,16 +54,15 @@
         <field name="model">rma.order.line</field>
         <field name="inherit_id" ref="rma.view_rma_rma_line_filter" />
         <field name="arch" type="xml">
-            <filter name="operation" position='after'>
+            <field name="lot_id" position="after">
                 <field name="reason_code_ids" />
-                <separator />
+            </field>
+            <filter name="operation" position="after">
                 <filter
                     name="group_reason_code_ids"
                     string="Reason Code"
                     context="{'group_by':'reason_code_ids'}"
                 />
-                <field name="allowed_reason_code_ids" column_invisible="1" />
-                <field name="allowed_reason_code_ids" column_invisible="1" />
             </filter>
         </field>
     </record>

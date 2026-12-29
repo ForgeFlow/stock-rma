@@ -1,162 +1,120 @@
 # Copyright 2024 ForgeFlow S.L. (https://www.forgeflow.com)
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
-from odoo import api
+from odoo import Command
 from odoo.exceptions import ValidationError
-from odoo.tests import common
+from odoo.tests import new_test_user, tagged
+
+from odoo.addons.base.tests.common import BaseCommon
 
 
-class RMAOrderLine(common.TransactionCase):
+@tagged("post_install", "-at_install")
+class TestRmaReasonCode(BaseCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.user_admin = cls.env.ref("base.user_admin")
-        rma_manager_group = cls.env.ref("rma.group_rma_manager")
-        cls.user_admin.write({"groups_id": [(4, rma_manager_group.id)]})
-        cls.env = api.Environment(cls.cr, cls.user_admin.id, {})
-        cls.user_admin.tz = False  # Make sure there's no timezone in user
-        cls.warehouse = cls.env.ref("stock.warehouse0")
-        cls.location = cls.env.ref("rma.location_rma")
-        cls.cust_location = cls.env.ref("stock.stock_location_customers")
-        cls.vend_location = cls.env.ref("stock.stock_location_suppliers")
+        cls.warehouse = cls.env["stock.warehouse"].search(
+            [("company_id", "=", cls.env.company.id)], limit=1
+        )
+        cls.warehouse.rma_in_this_wh = True
         cls.product = cls.env["product.product"].create(
-            {
-                "name": "TEST Product",
-                "type": "product",
-            }
+            {"name": "TEST Product", "is_storable": True}
         )
-        cls.partner = cls.env["res.partner"].create({"name": "Test partner"})
-
-        cls.route = cls.env.ref("rma.route_rma_customer")
-
-        cls.operation1 = cls.env["rma.operation"].create(
-            {
-                "code": "TEST1",
-                "name": "Replace after receive",
-                "type": "customer",
-                "receipt_policy": "ordered",
-                "delivery_policy": "received",
-                "in_route_id": cls.route.id,
-                "out_route_id": cls.route.id,
-                "location_id": cls.location.id,
-                "in_warehouse_id": cls.warehouse.id,
-                "out_warehouse_id": cls.warehouse.id,
-            }
-        )
-
-        cls.operation2 = cls.env["rma.operation"].create(
-            {
-                "code": "TEST2",
-                "name": "Refund after receive",
-                "type": "supplier",
-                "receipt_policy": "ordered",
-                "delivery_policy": "no",
-                "in_route_id": cls.route.id,
-                "out_route_id": cls.route.id,
-                "location_id": cls.location.id,
-                "in_warehouse_id": cls.warehouse.id,
-                "out_warehouse_id": cls.warehouse.id,
-            }
-        )
-
-        cls.rma_line_1 = cls.env["rma.order.line"].create(
-            {
-                "partner_id": cls.partner.id,
-                "requested_by": False,
-                "assigned_to": False,
-                "type": "customer",
-                "product_id": cls.product.id,
-                "uom_id": cls.product.uom_id.id,
-                "product_qty": 1,
-                "price_unit": 10,
-                "operation_id": cls.operation1.id,
-                "delivery_address_id": cls.partner.id,
-                "receipt_policy": cls.operation1.receipt_policy,
-                "delivery_policy": cls.operation1.delivery_policy,
-                "in_warehouse_id": cls.operation1.in_warehouse_id.id,
-                "out_warehouse_id": cls.operation1.out_warehouse_id.id,
-                "in_route_id": cls.operation1.in_route_id.id,
-                "out_route_id": cls.operation1.out_route_id.id,
-                "location_id": cls.operation1.location_id.id,
-            }
-        )
-
-        cls.rma_line_2 = cls.env["rma.order.line"].create(
-            {
-                "partner_id": cls.partner.id,
-                "requested_by": False,
-                "assigned_to": False,
-                "type": "supplier",
-                "product_id": cls.product.id,
-                "uom_id": cls.product.uom_id.id,
-                "product_qty": 1,
-                "price_unit": 10,
-                "operation_id": cls.operation2.id,
-                "delivery_address_id": cls.partner.id,
-                "receipt_policy": cls.operation2.receipt_policy,
-                "delivery_policy": cls.operation2.delivery_policy,
-                "in_warehouse_id": cls.operation2.in_warehouse_id.id,
-                "out_warehouse_id": cls.operation2.out_warehouse_id.id,
-                "in_route_id": cls.operation2.in_route_id.id,
-                "out_route_id": cls.operation2.out_route_id.id,
-                "location_id": cls.operation2.location_id.id,
-            }
-        )
+        cls.rma_line_1 = cls._create_rma_line("customer")
+        cls.rma_line_2 = cls._create_rma_line("supplier")
         cls.env["rma.reason.code"].search([]).unlink()
-        cls.reason_code_both = cls.env["rma.reason.code"].create(
+        cls.reason_code_both, cls.reason_code_customer, cls.reason_code_supplier = (
+            cls.env["rma.reason.code"].create(
+                [
+                    {"name": f"Test {rma_type}", "rma_type": rma_type}
+                    for rma_type in ("both", "customer", "supplier")
+                ]
+            )
+        )
+
+    @classmethod
+    def _create_rma_line(cls, rma_type):
+        route = cls.env.ref(f"rma.route_rma_{rma_type}")
+        operation = cls.env["rma.operation"].create(
             {
-                "name": "Test Code 1",
-                "description": "Test description",
-                "rma_type": "both",
+                "code": f"TEST {rma_type}",
+                "name": f"Test {rma_type}",
+                "type": rma_type,
+                "receipt_policy": "ordered",
+                "in_route_id": route.id,
+                "out_route_id": route.id,
+                "location_id": cls.warehouse.lot_rma_id.id,
+                "in_warehouse_id": cls.warehouse.id,
+                "out_warehouse_id": cls.warehouse.id,
             }
         )
-        cls.reason_code_customer = cls.env["rma.reason.code"].create(
+        return cls.env["rma.order.line"].create(
             {
-                "name": "Test Code 2",
-                "description": "Test description",
-                "rma_type": "customer",
-            }
-        )
-        cls.reason_code_supplier = cls.env["rma.reason.code"].create(
-            {
-                "name": "Test Code 3",
-                "description": "Test description",
-                "rma_type": "supplier",
+                "partner_id": cls.partner.id,
+                "type": rma_type,
+                "product_id": cls.product.id,
+                "operation_id": operation.id,
+                "in_warehouse_id": cls.warehouse.id,
+                "out_warehouse_id": cls.warehouse.id,
+                "location_id": cls.warehouse.lot_rma_id.id,
             }
         )
 
     def test_01_reason_code_customer(self):
-        self.rma_line_1.action_rma_to_approve()
         self.assertEqual(
-            self.rma_line_1.allowed_reason_code_ids.ids,
-            [self.reason_code_both.id, self.reason_code_customer.id],
+            self.rma_line_1.allowed_reason_code_ids,
+            self.reason_code_both + self.reason_code_customer,
         )
         with self.assertRaises(ValidationError):
-            self.rma_line_1.write(
-                {
-                    "reason_code_ids": [self.reason_code_supplier.id],
-                }
-            )
-        self.rma_line_1.write(
-            {
-                "reason_code_ids": [self.reason_code_customer.id],
-            }
-        )
+            self.rma_line_1.reason_code_ids = self.reason_code_supplier
+        self.rma_line_1.reason_code_ids = self.reason_code_customer
 
     def test_02_reason_code_supplier(self):
-        self.rma_line_2.action_rma_to_approve()
         self.assertEqual(
-            self.rma_line_2.allowed_reason_code_ids.ids,
-            [self.reason_code_both.id, self.reason_code_supplier.id],
+            self.rma_line_2.allowed_reason_code_ids,
+            self.reason_code_both + self.reason_code_supplier,
         )
         with self.assertRaises(ValidationError):
-            self.rma_line_2.write(
-                {
-                    "reason_code_ids": [self.reason_code_customer.id],
-                }
+            self.rma_line_2.reason_code_ids = self.reason_code_customer
+        self.rma_line_2.reason_code_ids = self.reason_code_supplier
+
+    def test_03_every_reason_code_is_checked(self):
+        with self.assertRaisesRegex(ValidationError, "Test supplier"):
+            self.rma_line_1.reason_code_ids = (
+                self.reason_code_both + self.reason_code_supplier
             )
-        self.rma_line_2.write(
-            {
-                "reason_code_ids": [self.reason_code_supplier.id],
-            }
+
+    def test_04_change_type(self):
+        self.rma_line_1.reason_code_ids = self.reason_code_customer
+        with self.assertRaises(ValidationError):
+            self.rma_line_1.type = "supplier"
+
+    def test_05_supplier_user(self):
+        user = new_test_user(
+            self.env, login="rma_supplier_user", groups="rma.group_rma_supplier_user"
         )
+        self.rma_line_2.reason_code_ids = self.reason_code_both
+        self.env.flush_all()
+        self.env.invalidate_all()
+        rma_line = self.rma_line_2.with_user(user)
+        self.assertEqual(rma_line.reason_code_ids.mapped("name"), ["Test both"])
+        rma_line.reason_code_ids += self.reason_code_supplier
+        report = self.env["rma.reason.code.report"].with_user(user)
+        self.env.flush_all()
+        self.assertEqual(
+            report.search([("rma_order_line_id", "=", rma_line.id)]).reason_code_id,
+            self.reason_code_both + self.reason_code_supplier,
+        )
+
+    def test_06_report(self):
+        self.rma_line_1.reason_code_ids = [
+            Command.set((self.reason_code_both + self.reason_code_customer).ids)
+        ]
+        self.env.flush_all()
+        report = self.env["rma.reason.code.report"].search(
+            [("rma_order_line_id", "in", (self.rma_line_1 + self.rma_line_2).ids)]
+        )
+        self.assertEqual(
+            report.reason_code_id, self.reason_code_both + self.reason_code_customer
+        )
+        self.assertEqual(set(report.mapped("rma_type")), {"customer"})

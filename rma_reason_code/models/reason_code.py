@@ -12,8 +12,8 @@ class RMAReasonCode(models.Model):
     def _get_default_color(self):
         return randint(1, 11)
 
-    name = fields.Char("Code", required=True)
-    description = fields.Text()
+    name = fields.Char("Code", required=True, translate=True)
+    description = fields.Text(translate=True)
     rma_type = fields.Selection(
         [
             ("customer", "Customer RMA"),
@@ -24,4 +24,4 @@ class RMAReasonCode(models.Model):
         string="RMA Type",
         required=True,
     )
-    color = fields.Integer(default=_get_default_color)
+    color = fields.Integer(default=lambda self: self._get_default_color())

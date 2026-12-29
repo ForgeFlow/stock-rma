@@ -1,7 +1,7 @@
 # Copyright 2024 ForgeFlow S.L. (https://www.forgeflow.com)
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 
@@ -29,16 +29,20 @@ class RMAOrderLine(models.Model):
                 codes = codes.search([("rma_type", "in", ["supplier", "both"])])
             rec.allowed_reason_code_ids = codes
 
-    @api.constrains("reason_code_ids", "product_id")
+    @api.constrains("reason_code_ids", "type")
     def _check_reason_code_ids(self):
         for rec in self:
-            if rec.reason_code_ids and not any(
-                rc in rec.allowed_reason_code_ids for rc in rec.reason_code_ids
-            ):
+            reasons = rec.reason_code_ids.filtered(
+                lambda reason, rec=rec: reason.rma_type not in (rec.type, "both")
+            )
+            if reasons:
                 raise ValidationError(
-                    _(
-                        "Any of the reason code selected is not allowed for "
-                        "this type of RMA (%s)."
+                    self.env._(
+                        "These reason codes are not allowed for this type of RMA "
+                        "(%(type)s): %(reasons)s.",
+                        type=dict(rec._fields["type"]._description_selection(self.env))[
+                            rec.type
+                        ],
+                        reasons=", ".join(reasons.mapped("name")),
                     )
-                    % rec.type
                 )

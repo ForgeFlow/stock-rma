@@ -26,13 +26,27 @@ RMA Reason Code
 
 |badge1| |badge2| |badge3|
 
-Adds a reason code for RMA operations and an interface for the user to
-create RMA codes
+Classify customer and supplier RMAs with one or more reasons, and
+analyze why products are returned.
 
 **Table of contents**
 
 .. contents::
    :local:
+
+Configuration
+=============
+
+1. Go to *RMA > Configuration > RMA Reason Codes*.
+2. Create the reasons and choose whether they are used in customer RMAs,
+   supplier RMAs or both.
+
+Usage
+=====
+
+1. Open an RMA and select its reasons in **Reason Code**.
+2. Go to *RMA > Report > RMA Reason Code Analysis*, or *RTV Reason Code
+   Analysis* for supplier RMAs, to see how often each reason is used.
 
 Bug Tracker
 ===========

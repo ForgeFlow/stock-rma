@@ -1,2 +1,2 @@
-Adds a reason code for RMA operations and an interface for the user to
-create RMA codes
+Classify customer and supplier RMAs with one or more reasons, and analyze why products
+are returned.
