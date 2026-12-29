@@ -68,4 +68,4 @@ class TestRmaSaleKit(TestRmaStockAccount):
             rma_line.action_rma_to_approve()
             move = self._receive_rma(rma_line).move_ids
             values[move.product_id] = move.value
-        self.assertEqual(sum(values.values()), 140)
+        self.assertEqual(values, {self.component_1: 80, self.component_2: 60})

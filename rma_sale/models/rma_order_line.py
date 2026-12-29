@@ -222,26 +222,32 @@ class RmaOrderLine(models.Model):
             qty += sale_line.product_uom_qty
         return qty
 
-    def _get_sale_delivery_moves(self):
+    def _get_sale_delivery_moves(self, product=None):
         self.ensure_one()
+        product = product or self.product_id
         sale_lines = self.sale_line_id or self.account_move_line_id.sale_line_ids
         return sale_lines.move_ids.filtered(
             lambda x: (
                 x.state == "done"
+                and x.product_id == product
                 and x.location_id.usage in ("internal", "supplier")
                 and x.location_dest_id.usage == "customer"
             )
         )
 
-    def _get_sale_delivery_price_unit(self):
-        """Cost of a unit delivered.
+    def _get_sale_delivery_price_unit(self, product=None):
+        """Cost of a unit of the product delivered.
 
         The methods of stock.move are not used because sale_mrp overrides them to
         return the price of the kit, not the cost of its components.
         """
-        moves = self._get_sale_delivery_moves().sudo()
+        moves = self._get_sale_delivery_moves(product).sudo()
         qty = sum(move._get_valued_qty() for move in moves)
-        return sum(moves.mapped("value")) / qty if qty else 0.0
+        value = sum(
+            move._get_value() if move._is_dropshipped() else move.value
+            for move in moves
+        )
+        return value / qty if qty else 0.0
 
     def _get_price_unit(self):
         self.ensure_one()
