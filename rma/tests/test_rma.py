@@ -191,6 +191,7 @@ class TestRma(common.TransactionCase):
                 "picking_type_id": cls.supplier_out_picking_type.id,
                 "location_src_id": cls.supplier_location.id,
                 "location_dest_id": cls.customer_location.id,
+                "location_dest_from_rule": True,
                 "procure_method": "make_to_stock",
                 "route_id": cls.dropship_route.id,
                 "warehouse_id": cls.wh.id,
@@ -1351,6 +1352,61 @@ class TestRma(common.TransactionCase):
         self.assertEqual(
             rma.rma_line_ids.mapped("state"), ["approved", "approved", "approved"]
         )
+
+    def test_rma_group_state_waiting_approval(self):
+        rma = self.rma_customer_id
+        rma.rma_line_ids.action_rma_draft()
+        self.product_1.categ_id.rma_approval_policy = "two_step"
+        rma.action_rma_to_approve()
+        self.assertEqual(set(rma.rma_line_ids.mapped("state")), {"to_approve"})
+        self.assertEqual(rma.state, "to_approve")
+        rma.rma_line_ids[0].action_rma_approve()
+        self.assertEqual(rma.state, "to_approve")
+        rma.action_rma_approve()
+        self.assertEqual(rma.state, "approved")
+
+    def test_rma_group_state_canceled(self):
+        rma = self.rma_customer_id
+        rma.rma_line_ids[0].action_rma_cancel()
+        self.assertEqual(rma.state, "approved")
+        rma.action_rma_cancel()
+        self.assertEqual(rma.state, "cancel")
+
+    def _create_dropship_supplier_line(self):
+        customer_line = self.rma_droship_id.rma_line_ids.filtered(
+            lambda line: line.product_id == self.product_1
+        )
+        customer_line.operation_id = self.rma_ds_replace_op_id
+        customer_line._onchange_operation_id()
+        wizard = self.make_supplier_rma.with_context(
+            **{
+                "active_ids": customer_line.ids,
+                "active_model": "rma.order.line",
+                "active_id": customer_line.id,
+            }
+        ).create({})
+        wizard.make_supplier_rma()
+        return customer_line, customer_line.supplier_rma_line_ids
+
+    def test_dropship_canceled_supplier_rma(self):
+        customer_line, supplier_line = self._create_dropship_supplier_line()
+        self.assertEqual(customer_line.qty_in_supplier_rma, 3)
+        self.assertEqual(customer_line.qty_to_supplier_rma, 0)
+        supplier_line.action_rma_cancel()
+        self.assertEqual(customer_line.qty_in_supplier_rma, 0)
+        self.assertEqual(customer_line.qty_to_supplier_rma, 3)
+
+    def test_dropship_supplier_to_customer_quantities(self):
+        _customer_line, supplier_line = self._create_dropship_supplier_line()
+        self.assertTrue(supplier_line.supplier_to_customer)
+        supplier_line.action_rma_approve()
+        self.assertEqual(supplier_line.qty_to_deliver, 3)
+        pickings = self._deliver_rma(supplier_line)
+        self.assertEqual(pickings.move_ids.location_id.usage, "supplier")
+        self.assertEqual(pickings.move_ids.location_dest_id.usage, "customer")
+        self.assertEqual(supplier_line.qty_delivered, 3)
+        self.assertEqual(supplier_line.qty_outgoing, 0)
+        self.assertEqual(supplier_line.qty_to_deliver, 0)
 
     def test_10_rma_cancel_line(self):
         # configure a new rule to make reception and expedition in 2 steps
