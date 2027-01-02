@@ -2049,3 +2049,73 @@ class TestRma(common.TransactionCase):
         self.assertEqual(owned.owner_id, owner)
         self.assertEqual(owned.move_ids.rma_line_id, lines[0])
         self.assertFalse((pickings - owned).owner_id)
+
+    def _deliver_a_dozen(self, product, qty, lot=False):
+        self._create_inventory(product, qty * 12, self.stock_location, lot and lot.id)
+        picking = self._create_picking(self.partner_id, self.wh.out_type_id)
+        picking.location_dest_id = self.customer_location
+        vals = self._prepare_move(
+            product, qty, self.stock_location, self.customer_location, picking
+        )
+        vals["product_uom"] = self.env.ref("uom.product_uom_dozen").id
+        move = self.env["stock.move"].create(vals)
+        self._do_picking(picking)
+        self.assertEqual(move.state, "done")
+        self.assertEqual(
+            sum(move.move_line_ids.mapped("quantity_product_uom")), qty * 12
+        )
+        return move
+
+    def _add_stock_move(self, move, lots=False):
+        rma = self.rma.create({"partner_id": self.partner_id.id})
+        self.rma_add_stock_move.with_context(
+            active_ids=rma.ids, active_model="rma.order", customer=True
+        ).create(
+            {
+                "move_ids": [(6, 0, move.ids)],
+                "lot_ids": [(6, 0, lots and lots.ids or [])],
+            }
+        ).add_lines()
+        rma.rma_line_ids.action_rma_to_approve()
+        return rma.rma_line_ids
+
+    def test_22_other_uom(self):
+        """The line keeps the unit of its origin, and so do its transfers."""
+        dozen = self.env.ref("uom.product_uom_dozen")
+        line = self._add_stock_move(self._deliver_a_dozen(self.product_1, 2))
+        self.assertEqual(line.uom_id, dozen)
+        self.assertEqual(line.product_qty, 2)
+        receipt = self._receive_rma(line)
+        self.assertEqual(sum(receipt.move_line_ids.mapped("quantity_product_uom")), 24)
+        self.assertEqual(line.qty_received, 2)
+        self.assertEqual(line.qty_to_receive, 0)
+        self.assertEqual(line.qty_to_deliver, 2)
+        line.uom_id = self.uom_unit
+        self.assertEqual(line._get_rma_move_qty("done", direction="in"), 24)
+
+    def test_23_other_uom_from_form(self):
+        """Selecting the origin move in the form keeps its unit."""
+        self.env.user.group_ids += self.env.ref("uom.group_uom")
+        move = self._deliver_a_dozen(self.product_1, 2)
+        form = Form(
+            self.rma_line.with_context(customer=1, default_type="customer"),
+            view="rma.view_rma_line_form",
+        )
+        form.partner_id = self.partner_id
+        form.reference_move_id = move
+        self.assertEqual(form.uom_id, self.env.ref("uom.product_uom_dozen"))
+        self.assertEqual(form.product_qty, 2)
+        form.product_id = self.product_2
+        self.assertEqual(form.uom_id, self.uom_unit)
+
+    def test_24_other_uom_lot(self):
+        """The quantity of a lot is given in the unit of the product."""
+        lot = self.lot_obj.create({"product_id": self.product_1_lot.id})
+        move = self._deliver_a_dozen(self.product_1_lot, 1, lot=lot)
+        line = self._add_stock_move(move, lots=lot)
+        self.assertEqual(line.uom_id, self.uom_unit)
+        self.assertEqual(line.product_qty, 12)
+        line.write({"uom_id": move.product_uom.id, "product_qty": 1})
+        receipt = self._receive_rma(line)
+        self.assertEqual(sum(receipt.move_line_ids.mapped("quantity_product_uom")), 12)
+        self.assertEqual(line.qty_received, 1)
